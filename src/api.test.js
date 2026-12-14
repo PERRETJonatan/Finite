@@ -35,7 +35,7 @@ before(async () => {
   
   // Import app and start server
   const express = require('express');
-  const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage } = require('./imageGenerator');
+  const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage } = require('./imageGenerator');
   const { resolveTheme, isValidHex } = require('./themes');
   const { resolveQuote } = require('./quotes');
 
@@ -181,6 +181,22 @@ before(async () => {
       res.status(400).json({ error: error.message });
     }
   });
+
+    app.get('/quarter', async (req, res) => {
+      try {
+        const timezone = req.query.timezone || 'UTC';
+        const width = parseInt(req.query.width) || 800;
+        const height = parseInt(req.query.height) || 500;
+        const paddingTop = parseInt(req.query.paddingTop) || 0;
+        const paddingBottom = parseInt(req.query.paddingBottom) || 0;
+
+        const buffer = await generateQuarterProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
+        res.set('Content-Type', 'image/png');
+        res.send(buffer);
+      } catch (error) {
+        res.status(400).json({ error: error.message });
+      }
+    });
 
   server = app.listen(3001);
   
@@ -393,6 +409,18 @@ describe('API Endpoints', () => {
 
   test('GET /image with too long custom quote returns 400', async () => {
     const res = await request(`/image?quote=true&customQuote=${'x'.repeat(201)}`);
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /quarter returns PNG', async () => {
+    const res = await request('/quarter');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+    assert.ok(res.body.length > 1000);
+  });
+
+  test('GET /quarter with invalid timezone returns 400', async () => {
+    const res = await request('/quarter?timezone=Not/AZone');
     assert.strictEqual(res.status, 400);
   });
 });
