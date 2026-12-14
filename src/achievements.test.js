@@ -16,10 +16,11 @@ test('auto milestones are deterministic for a fixed now', () => {
   assert.ok(labels.includes('1900 weeks lived'));
   assert.ok(labels.includes('36 years completed'));
 
+  // 13000 days lands Dec 2025, 36 years May 2026, 1900 weeks Oct 2026 — chronological
   assert.deepStrictEqual(result.top3.map((a) => a.label), [
+    '13000 days lived',
     '36 years completed',
-    '1900 weeks lived',
-    '13000 days lived'
+    '1900 weeks lived'
   ]);
 });
 
@@ -35,7 +36,7 @@ test('custom achievements merge and sort chronologically', () => {
   assert.strictEqual(custom.length, 2);
   const result = buildAchievements('1990-05-15', 'UTC', 80, custom, NOW);
   assert.ok(result.achievements.some((a) => a.label === 'Wedding'));
-  assert.deepStrictEqual(result.top3.map((a) => a.label).slice(-2), ['Retirement', '13000 days lived']);
+  assert.deepStrictEqual(result.top3.map((a) => a.label).slice(-2), ['1900 weeks lived', 'Retirement']);
 });
 
 test('parseCustomAchievements handles true/false and rejects bad input', () => {

@@ -94,7 +94,7 @@ before(async () => {
     try {
       const result = buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(req.query.achievements));
       const slim = (a) => ({ date: a.date.toISOString().slice(0, 10), emoji: a.emoji, label: a.label });
-      res.json({ daysLived: result.daysLived, yearsCompleted: result.yearsCompleted, top3: result.top3.map(slim) });
+      res.json({ daysLived: result.daysLived, yearsCompleted: result.yearsCompleted, top3: result.top3.map(slim), achievements: result.achievements.map(slim) });
     } catch (error) {
       res.status(400).json({ error: error.message });
     }
