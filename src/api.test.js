@@ -102,6 +102,15 @@ before(async () => {
     return null;
   }
 
+  function applyCacheHeaders(res, req) {
+    if (req.query.cache !== 'true') return;
+    const maxAge = req.query.cacheMaxAge !== undefined ? parseInt(req.query.cacheMaxAge, 10) : 86400;
+    if (!Number.isInteger(maxAge) || maxAge < 0 || maxAge > 604800) {
+      throw new Error('Invalid cacheMaxAge. Must be an integer 0-604800 seconds');
+    }
+    res.set('Cache-Control', `public, max-age=${maxAge}`);
+  }
+
   app.get('/achievements', (req, res) => {
     try {
       const result = buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(req.query.achievements));
@@ -129,6 +138,7 @@ before(async () => {
       const p = req.query.preset ? PRESETS[req.query.preset] : null;
       const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -152,6 +162,7 @@ before(async () => {
       
       const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events), parseHighlights(req.query.highlights), achievementsFromQuery(req), milestonesFromQuery(req));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -175,6 +186,7 @@ before(async () => {
       
       const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, milestonesFromQuery(req));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -198,6 +210,7 @@ before(async () => {
       
       const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -214,6 +227,7 @@ before(async () => {
 
       const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -230,6 +244,7 @@ before(async () => {
 
         const buffer = await generateQuarterProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
         res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
         res.send(buffer);
       } catch (error) {
         res.status(400).json({ error: error.message });
@@ -246,6 +261,7 @@ before(async () => {
 
         const buffer = await generateDecadeProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
         res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+      applyCacheHeaders(res, req);
         res.send(buffer);
       } catch (error) {
         res.status(400).json({ error: error.message });
@@ -595,6 +611,27 @@ describe('API Endpoints', () => {
 
   test('GET /life with out-of-range milestone age returns 400', async () => {
     const res = await request('/life?birthdate=1990-05-15&milestones=140');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('cache=true adds Cache-Control header for daily refresh', async () => {
+    const res = await request('/image?cache=true');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['cache-control'], 'public, max-age=86400');
+  });
+
+  test('cacheMaxAge customizes the cache header', async () => {
+    const res = await request('/image?cache=true&cacheMaxAge=120');
+    assert.strictEqual(res.headers['cache-control'], 'public, max-age=120');
+  });
+
+  test('no cache header is sent by default', async () => {
+    const res = await request('/image');
+    assert.ok(!res.headers['cache-control']);
+  });
+
+  test('invalid cacheMaxAge returns 400', async () => {
+    const res = await request('/image?cache=true&cacheMaxAge=999999');
     assert.strictEqual(res.status, 400);
   });
 });

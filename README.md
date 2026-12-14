@@ -123,6 +123,19 @@ Example:
 GET /life?birthdate=1990-05-15&preset=iphone-pro-max&timezone=Europe/Paris
 ```
 
+## 🤖 Automation & Subscription Setup
+
+Every endpoint URL is a stable subscription URL: the same URL always returns the latest image, so you can save one URL in an automation tool and let it refresh daily — nothing needs to be re-created when the content changes.
+
+Daily refresh headers: add `&cache=true` to send `Cache-Control: public, max-age=86400` (one day). Use `cacheMaxAge` to customize (seconds, default 86400, max 604800). Without `cache=true` no cache headers are sent, so caches always revalidate.
+
+    GET /image?timezone=Europe/Paris&preset=iphone-pro&cache=true
+    GET /life?birthdate=1990-05-15&cache=true&cacheMaxAge=3600
+
+**iOS Shortcuts:** add "Get Contents of URL" with your subscription URL, save the file to Photos (or apply it as wallpaper), then schedule a daily automation trigger (e.g., every morning at 07:00).
+
+**Tasker:** create a task with an HTTP GET action pointed at your subscription URL, save the response body to a file, and attach a daily time trigger.
+
 ## 🧪 Testing
 
 ```bash
