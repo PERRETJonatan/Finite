@@ -66,6 +66,15 @@ function milestonesFromQuery(req) {
   return null;
 }
 
+function applyCacheHeaders(res, req) {
+  if (req.query.cache !== 'true') return;
+  const maxAge = req.query.cacheMaxAge !== undefined ? parseInt(req.query.cacheMaxAge, 10) : 86400;
+  if (!Number.isInteger(maxAge) || maxAge < 0 || maxAge > 604800) {
+    throw new Error('Invalid cacheMaxAge. Must be an integer 0-604800 seconds');
+  }
+  res.set('Cache-Control', `public, max-age=${maxAge}`);
+}
+
 // Register fonts (do this once at startup)
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Regular.ttf'), 'Inter');
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Bold.ttf'), 'InterBold');
@@ -108,6 +117,8 @@ app.get('/', (req, res) => {
         achievements: "Optional on /life and /achievements: 'true' for auto milestones, or comma list YYYY-MM-DD:Label (labels max 20 chars). Top-3 summary strip + emoji markers on /life",
         milestones: "Optional on /life and /life-days: 'true' highlights milestone ages (18, 21, 30, 40, 50, 60, 70) with decade bands and row labels",
         customMilestones: 'Optional on /life and /life-days: comma-separated ages, e.g. 18,21,30,40,65 (each 1-120)',
+        cache: 'Optional on all image endpoints: cache=true adds Cache-Control public max-age headers for daily-refresh automation',
+        cacheMaxAge: 'Seconds used by cache=true (default 86400 = one day, max 604800)',
         randomQuote: 'Set quote=true and randomQuote=true for a random quote per request instead of the daily quote',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -218,6 +229,7 @@ app.get('/life', async (req, res) => {
     
     const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req), highlightsFromQuery(req), achievementsFromQuery(req), milestonesFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating life image:', error);
@@ -297,6 +309,7 @@ app.get('/life-days', async (req, res) => {
     
     const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, milestonesFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating life days image:', error);
@@ -381,6 +394,7 @@ app.get('/countdown', async (req, res) => {
     
     const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating countdown image:', error);
@@ -473,6 +487,7 @@ app.get('/image', async (req, res) => {
     
     const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating image:', error);
@@ -536,6 +551,7 @@ app.get('/month', async (req, res) => {
 
     const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating image:', error);
@@ -595,6 +611,7 @@ app.get('/quarter', async (req, res) => {
 
     const buffer = await generateQuarterProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating image:', error);
@@ -654,6 +671,7 @@ app.get('/decade', async (req, res) => {
 
     const buffer = await generateDecadeProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
+    applyCacheHeaders(res, req);
     res.send(buffer);
   } catch (error) {
     console.error('Error generating image:', error);
