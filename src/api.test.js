@@ -71,7 +71,8 @@ before(async () => {
       const PRESETS = {
         'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
         'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
-        'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 }
+        'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+        'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 }
       };
       const p = req.query.preset ? PRESETS[req.query.preset] : null;
       const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req));
@@ -340,5 +341,12 @@ describe('API Endpoints', () => {
   test('GET /image with unknown preset falls back to default dimensions', async () => {
     const res = await request('/image?preset=nonexistent-device');
     assert.strictEqual(res.status, 200);
+  });
+
+  test('GET /image with pixel-9 preset returns PNG', async () => {
+    const res = await request('/image?preset=pixel-9');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+    assert.ok(res.body.length > 2000, 'pixel-9 image should be substantial');
   });
 });

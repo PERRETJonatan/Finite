@@ -41,7 +41,7 @@ app.get('/', (req, res) => {
         height: 'Optional image height in pixels. Defaults to 500.',
         paddingTop: 'Optional top padding in pixels for clock/status bar area. Defaults to 0.',
         paddingBottom: 'Optional bottom padding in pixels for widgets/dock area. Defaults to 0.',
-        preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max, desktop-1080p, desktop-1440p, desktop-4k, ultrawide, ultrawide-5120, macbook, macbook-pro-14, macbook-pro-16',
+        preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max, desktop-1080p, desktop-1440p, desktop-4k, ultrawide, ultrawide-5120, macbook, macbook-pro-14, macbook-pro-16, pixel-7, pixel-8, pixel-9, pixel-9-pro, pixel-9-pro-xl, galaxy-s24, galaxy-s24-ultra, galaxy-fold, galaxy-flip, oneplus-12, generic-android',
         colorScheme: 'Optional color theme on all image endpoints: warm, cool, sunset, ocean, forest',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -68,7 +68,18 @@ app.get('/', (req, res) => {
       'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
       'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
       'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
-      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     }
   });
 });
@@ -105,7 +116,18 @@ app.get('/life', async (req, res) => {
       'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
       'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
       'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
-      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -173,7 +195,18 @@ app.get('/life-days', async (req, res) => {
       'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
       'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
       'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
-      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -246,7 +279,18 @@ app.get('/countdown', async (req, res) => {
       'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
       'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
       'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
-      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -308,7 +352,18 @@ app.get('/image', async (req, res) => {
       'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
       'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
       'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
-      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -360,7 +415,18 @@ app.get('/month', async (req, res) => {
       'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
       'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
       'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
-      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     };
 
     let width, height, paddingTop, paddingBottom;
