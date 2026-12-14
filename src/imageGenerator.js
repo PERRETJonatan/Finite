@@ -45,6 +45,50 @@ function getYearStats(timezone = 'UTC') {
   };
 }
 
+function getMonthStats(timezone = 'UTC') {
+  // Validate timezone
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: timezone });
+  } catch (e) {
+    throw new Error('Invalid timezone');
+  }
+
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+
+  const [yearStr, monthStr, dayStr] = formatter.format(now).split('-');
+  const year = parseInt(yearStr);
+  const month = parseInt(monthStr);
+  const day = parseInt(dayStr);
+
+  const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+  const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+
+  const daysPassed = day;
+  const daysRemaining = daysInMonth - day;
+  const percentagePassed = ((daysPassed / daysInMonth) * 100).toFixed(1);
+  const percentageRemaining = ((daysRemaining / daysInMonth) * 100).toFixed(1);
+
+  const monthName = new Intl.DateTimeFormat('en', { timeZone: timezone, month: 'long' }).format(now);
+
+  return {
+    year,
+    month,
+    monthName,
+    timezone,
+    totalDays: daysInMonth,
+    daysPassed,
+    daysRemaining,
+    percentagePassed: parseFloat(percentagePassed),
+    percentageRemaining: parseFloat(percentageRemaining)
+  };
+}
+
 async function generateYearProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
   const stats = getYearStats(timezone);
   
@@ -647,4 +691,150 @@ async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Eve
   return canvas.toBuffer('image/png');
 }
 
-module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage };
+async function generateMonthProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
+  const stats = getMonthStats(timezone);
+
+  const canvas = createCanvas(width, height);
+
+  // Calculate content area (excluding padding for clock/widgets)
+  const contentTop = paddingTop;
+  const contentBottom = height - paddingBottom;
+  const contentHeight = contentBottom - contentTop;
+
+  // Scale based on content area
+  const scaleX = width / 800;
+  const scaleY = contentHeight / 500;
+  const scale = Math.min(scaleX, scaleY);
+  const ctx = canvas.getContext('2d');
+
+  // Background gradient
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, '#1a1a2e');
+  gradient.addColorStop(1, '#16213e');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  // Title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `bold ${Math.round(48 * scale)}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${stats.monthName} ${stats.year} Progress`, width / 2, contentTop + 70 * scaleY);
+
+  // Progress bar background
+  const barX = 50 * scaleX;
+  const barY = contentTop + 100 * scaleY;
+  const barWidth = width - 100 * scaleX;
+  const barHeight = 50 * scale;
+  const borderRadius = 25 * scale;
+
+  ctx.fillStyle = '#2d3748';
+  roundRect(ctx, barX, barY, barWidth, barHeight, borderRadius);
+  ctx.fill();
+
+  // Progress bar fill
+  const progressWidth = (stats.daysPassed / stats.totalDays) * barWidth;
+  const progressGradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
+  progressGradient.addColorStop(0, '#667eea');
+  progressGradient.addColorStop(1, '#764ba2');
+  ctx.fillStyle = progressGradient;
+  roundRect(ctx, barX, barY, progressWidth, barHeight, borderRadius);
+  ctx.fill();
+
+  // Progress percentage on bar
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `bold ${Math.round(24 * scale)}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${stats.percentagePassed}%`, width / 2, barY + barHeight * 0.7);
+
+  // Stats cards
+  const cardY = barY + barHeight + 20 * scale;
+  const cardHeight = 120 * scale;
+  const cardWidth = 220 * scale;
+  const cardGap = 30 * scale;
+  const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
+
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, '#667eea', 'Days Passed', stats.daysPassed.toString(), scale);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, '#f093fb', 'Days Remaining', stats.daysRemaining.toString(), scale);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, '#4fd1c5', 'Remaining', `${stats.percentageRemaining}%`, scale);
+
+  // Calendar grid: one block per day, weeks as rows starting Sunday
+  const gridStartY = cardY + cardHeight + 40 * scale;
+  const gridAreaWidth = width - 80 * scaleX;
+  const gridAreaHeight = contentBottom - gridStartY - 40 * scale;
+  const gridStartX = 40 * scaleX;
+
+  const cols = 7;
+  const firstDayWeekday = new Date(Date.UTC(stats.year, stats.month - 1, 1)).getUTCDay(); // 0 = Sunday
+  const rows = Math.ceil((firstDayWeekday + stats.totalDays) / 7);
+
+  const cellSpacingX = gridAreaWidth / cols;
+  const cellSpacingY = gridAreaHeight / rows;
+  const blockW = cellSpacingX * 0.75;
+  const blockH = cellSpacingY * 0.75;
+  const blockRadius = Math.min(blockW, blockH) * 0.2;
+
+  for (let day = 1; day <= stats.totalDays; day++) {
+    const slot = firstDayWeekday + day - 1;
+    const col = slot % 7;
+    const row = Math.floor(slot / 7);
+
+    const blockX = gridStartX + col * cellSpacingX + (cellSpacingX - blockW) / 2;
+    const blockY = gridStartY + row * cellSpacingY + (cellSpacingY - blockH) / 2;
+
+    const isWeekend = col === 0 || col === 6;
+    const isToday = day === stats.daysPassed;
+    const isPassed = day <= stats.daysPassed;
+
+    if (isPassed) {
+      if (isWeekend) {
+        ctx.fillStyle = '#f093fb';
+      } else {
+        const gradientProgress = day / stats.totalDays;
+        const r = Math.round(102 + (118 - 102) * gradientProgress);
+        const g = Math.round(126 + (75 - 126) * gradientProgress);
+        const b = Math.round(234 + (162 - 234) * gradientProgress);
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      }
+    } else {
+      ctx.fillStyle = isWeekend ? '#453a55' : '#3d4555';
+    }
+
+    roundRect(ctx, blockX, blockY, blockW, blockH, blockRadius);
+    ctx.fill();
+
+    if (isToday) {
+      // Highlight today with a white outline
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(2, Math.round(3 * scale));
+      roundRect(ctx, blockX, blockY, blockW, blockH, blockRadius);
+      ctx.stroke();
+    }
+  }
+
+  // Legend
+  const legendY = contentBottom - 20 * scale;
+  ctx.font = `${Math.round(16 * scale)}px Inter`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f093fb';
+  roundRect(ctx, gridStartX, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = '#a0aec0';
+  ctx.fillText('Weekends', gridStartX + 20 * scale, legendY);
+
+  ctx.fillStyle = '#3d4555';
+  roundRect(ctx, gridStartX + 100 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = '#a0aec0';
+  ctx.fillText('Upcoming weekdays', gridStartX + 120 * scale, legendY);
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(1, Math.round(2 * scale));
+  roundRect(ctx, gridStartX + 260 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.stroke();
+  ctx.fillStyle = '#a0aec0';
+  ctx.fillText('Today', gridStartX + 280 * scale, legendY);
+
+  return canvas.toBuffer('image/png');
+}
+
+module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats };

@@ -1,7 +1,7 @@
 const express = require('express');
 const { GlobalFonts } = require('@napi-rs/canvas');
 const path = require('path');
-const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage } = require('./imageGenerator');
+const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats } = require('./imageGenerator');
 
 // Register fonts (do this once at startup)
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Regular.ttf'), 'Inter');
@@ -18,6 +18,7 @@ app.get('/', (req, res) => {
       '/life': 'Generate life weeks image (PNG) - shows weeks lived vs remaining until max age',
       '/life-days': 'Generate life days image (PNG) - shows days lived vs remaining until max age',
       '/countdown': 'Generate countdown image (PNG) - shows days remaining until a target date',
+      '/month': 'Generate month progress image (PNG) - day blocks with weekends highlighted, today outlined',
       '/stats': 'Get year progress statistics as JSON'
     },
     parameters: {
@@ -291,6 +292,50 @@ app.get('/image', async (req, res) => {
   }
 });
 
+app.get('/month', async (req, res) => {
+  try {
+    const timezone = req.query.timezone || 'UTC';
+
+    // Device presets for iPhone wallpapers
+    const presets = {
+      'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
+      'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+    };
+
+    let width, height, paddingTop, paddingBottom;
+
+    if (req.query.preset && presets[req.query.preset]) {
+      const preset = presets[req.query.preset];
+      width = preset.width;
+      height = preset.height;
+      paddingTop = preset.paddingTop;
+      paddingBottom = preset.paddingBottom;
+    } else {
+      width = parseInt(req.query.width) || 800;
+      height = parseInt(req.query.height) || 500;
+      paddingTop = parseInt(req.query.paddingTop) || 0;
+      paddingBottom = parseInt(req.query.paddingBottom) || 0;
+    }
+
+    // Validate dimensions
+    if (width < 400 || width > 3000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
+    }
+
+    const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom);
+    res.set('Content-Type', 'image/png');
+    res.send(buffer);
+  } catch (error) {
+    console.error('Error generating image:', error);
+    if (error.message === 'Invalid timezone') {
+      res.status(400).json({ error: 'Invalid timezone' });
+    } else {
+      res.status(500).json({ error: 'Failed to generate image' });
+    }
+  }
+});
+
 function getYearStats(timezone = 'UTC') {
   // Validate timezone
   try {
@@ -340,4 +385,4 @@ app.listen(PORT, () => {
   console.log(`🚀 Finite API running on http://localhost:${PORT}`);
 });
 
-module.exports = { getYearStats };
+module.exports = { getYearStats, getMonthStats };
