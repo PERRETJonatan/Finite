@@ -40,6 +40,7 @@ before(async () => {
   const { resolveQuote } = require('./quotes');
   const { parseEvents } = require('./events');
   const { parseHighlights } = require('./highlights');
+  const { buildAchievements, parseCustomAchievements } = require('./achievements');
 
   function themeFromQuery(req) {
     const opts = {};
@@ -83,6 +84,22 @@ before(async () => {
     res.json({ year: 2026, daysPassed: 34 });
   });
 
+  function achievementsFromQuery(req) {
+    const raw = req.query.achievements;
+    if (!raw || raw === 'false') return null;
+    return buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(raw)).achievements;
+  }
+
+  app.get('/achievements', (req, res) => {
+    try {
+      const result = buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(req.query.achievements));
+      const slim = (a) => ({ date: a.date.toISOString().slice(0, 10), emoji: a.emoji, label: a.label });
+      res.json({ daysLived: result.daysLived, yearsCompleted: result.yearsCompleted, top3: result.top3.map(slim) });
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
   app.get('/image', async (req, res) => {
     try {
       const timezone = req.query.timezone || 'UTC';
@@ -121,7 +138,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events), parseHighlights(req.query.highlights));
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events), parseHighlights(req.query.highlights), achievementsFromQuery(req));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
@@ -516,5 +533,30 @@ describe('API Endpoints', () => {
   test('GET /life with invalid highlight date returns 400', async () => {
     const res = await request('/life?birthdate=1990-05-15&highlights=2020-3-15');
     assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /achievements returns JSON with top3 milestones', async () => {
+    const res = await request('/achievements?birthdate=1990-05-15');
+    assert.strictEqual(res.status, 200);
+    const body = JSON.parse(res.body);
+    assert.ok(Array.isArray(body.achievements));
+    assert.strictEqual(body.top3.length, 3);
+    assert.ok(body.achievements.some((a) => /years completed/.test(a.label)));
+  });
+
+  test('GET /achievements with invalid birthdate returns 400', async () => {
+    const res = await request('/achievements');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /achievements with invalid entry returns 400', async () => {
+    const res = await request('/achievements?birthdate=1990-05-15&achievements=2020-01-01:too-long-' + 'x'.repeat(20));
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /life with achievements summary returns PNG', async () => {
+    const res = await request('/life?birthdate=1990-05-15&achievements=true');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
   });
 });
