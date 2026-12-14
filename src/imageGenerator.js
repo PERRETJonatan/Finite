@@ -843,6 +843,156 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
   return canvas.toBuffer('image/png');
 }
 
+function getDecadeStats(timezone = 'UTC') {
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: timezone });
+  } catch (e) {
+    throw new Error('Invalid timezone');
+  }
+
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const [yearStr, monthStr, dayStr] = formatter.format(now).split('-');
+  const year = parseInt(yearStr);
+  const month = parseInt(monthStr);
+  const day = parseInt(dayStr);
+
+  const isLeapYear = (y) => (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  const decadeStart = Math.floor(year / 10) * 10;
+  let totalDays = 0;
+  for (let y = decadeStart; y <= decadeStart + 9; y++) totalDays += isLeapYear(y) ? 366 : 365;
+
+  let daysPassed = day;
+  for (let m = 1; m < month; m++) daysPassed += daysInMonth[m - 1] + (m === 2 && isLeapYear(year) ? 1 : 0);
+  for (let y = decadeStart; y < year; y++) daysPassed += isLeapYear(y) ? 366 : 365;
+
+  const daysRemaining = totalDays - daysPassed;
+
+  return {
+    year,
+    decadeStart,
+    decadeLabel: `${decadeStart}s`,
+    yearIndex: year - decadeStart + 1,
+    timezone,
+    totalDays,
+    daysPassed,
+    daysRemaining,
+    percentagePassed: ((daysPassed / totalDays) * 100).toFixed(1),
+    percentageRemaining: ((daysRemaining / totalDays) * 100).toFixed(1)
+  };
+}
+
+async function generateDecadeProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+  const stats = getDecadeStats(timezone);
+  const t = theme || resolveTheme();
+
+  const canvas = createCanvas(width, height);
+  const contentTop = paddingTop;
+  const contentBottom = height - paddingBottom;
+  const contentHeight = contentBottom - contentTop;
+  const scaleX = width / 800;
+  const scaleY = contentHeight / 500;
+  const scale = Math.min(scaleX, scaleY);
+  const ctx = canvas.getContext('2d');
+
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = t.text;
+  ctx.font = `bold ${Math.round(48 * scale)}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${stats.decadeLabel} Progress`, width / 2, contentTop + 70 * scaleY);
+
+  const barX = 50 * scaleX;
+  const barY = contentTop + 100 * scaleY;
+  const barWidth = width - 100 * scaleX;
+  const barHeight = 50 * scale;
+  const borderRadius = 25 * scale;
+
+  ctx.fillStyle = t.barBg;
+  roundRect(ctx, barX, barY, barWidth, barHeight, borderRadius);
+  ctx.fill();
+
+  const progressWidth = (stats.daysPassed / stats.totalDays) * barWidth;
+  const progressGradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
+  progressGradient.addColorStop(0, t.primary);
+  progressGradient.addColorStop(1, t.secondary);
+  ctx.fillStyle = progressGradient;
+  roundRect(ctx, barX, barY, progressWidth, barHeight, borderRadius);
+  ctx.fill();
+
+  ctx.fillStyle = t.textOnBar;
+  ctx.font = `bold ${Math.round(24 * scale)}px Inter`;
+  ctx.fillText(`${stats.percentagePassed}%`, width / 2, barY + barHeight * 0.7);
+
+  const cardY = barY + barHeight + 20 * scale;
+  const cardHeight = 120 * scale;
+  const cardWidth = 220 * scale;
+  const cardGap = 30 * scale;
+  const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
+
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Days Passed', stats.daysPassed.toLocaleString(), scale, t);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Days Remaining', stats.daysRemaining.toLocaleString(), scale, t);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Year of Decade', stats.yearIndex.toString(), scale, t);
+
+  // 10 year blocks, 5 per row, past years filled, current year highlighted
+  const gridStartY = cardY + cardHeight + 40 * scale;
+  const gridAreaWidth = width - 80 * scaleX;
+  const gridAreaHeight = contentBottom - gridStartY - 40 * scale;
+  const gridStartX = 40 * scaleX;
+  const cellW = gridAreaWidth / 5;
+  const cellH = gridAreaHeight / 2;
+  const blockW = cellW * 0.8;
+  const blockH = cellH * 0.8;
+  const blockRadius = Math.min(blockW, blockH) * 0.2;
+
+  for (let i = 0; i < 10; i++) {
+    const col = i % 5;
+    const row = Math.floor(i / 5);
+    const blockX = gridStartX + col * cellW + (cellW - blockW) / 2;
+    const blockY = gridStartY + row * cellH + (cellH - blockH) / 2;
+    const blockColor = i < stats.yearIndex - 1 ? t.secondary : i === stats.yearIndex - 1 ? t.accent : t.upcoming;
+
+    ctx.fillStyle = blockColor;
+    roundRect(ctx, blockX, blockY, blockW, blockH, blockRadius);
+    ctx.fill();
+
+    ctx.fillStyle = ensureContrast(t.text, blockColor, 3.0);
+    ctx.font = `bold ${Math.round(18 * scale)}px Inter`;
+    ctx.fillText((stats.decadeStart + i).toString(), blockX + blockW / 2, blockY + blockH / 2);
+  }
+
+  // Legend
+  const legendY = contentBottom - 20 * scale;
+  ctx.font = `${Math.round(16 * scale)}px Inter`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = t.secondary;
+  roundRect(ctx, gridStartX, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = t.textMuted;
+  ctx.fillText('Past years', gridStartX + 20 * scale, legendY);
+
+  ctx.fillStyle = t.accent;
+  roundRect(ctx, gridStartX + 110 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = t.textMuted;
+  ctx.fillText('Current year', gridStartX + 130 * scale, legendY);
+
+  ctx.fillStyle = t.upcoming;
+  roundRect(ctx, gridStartX + 240 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = t.textMuted;
+  ctx.fillText('Upcoming years', gridStartX + 260 * scale, legendY);
+
+  if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
+  return canvas.toBuffer('image/png');
+}
+
 function getQuarterStats(timezone = 'UTC') {
   try {
     Intl.DateTimeFormat(undefined, { timeZone: timezone });
@@ -1039,4 +1189,4 @@ function drawQuoteOverlay(ctx, quote, t, width, height, scale) {
   ctx.fillText(`— ${quote.author}`, centerX, y);
 }
 
-module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, getMonthStats, getQuarterStats, resolveTheme, THEMES };
+module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getMonthStats, getQuarterStats, getDecadeStats, resolveTheme, THEMES };

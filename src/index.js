@@ -1,7 +1,7 @@
 const express = require('express');
 const { GlobalFonts } = require('@napi-rs/canvas');
 const path = require('path');
-const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, getMonthStats, getQuarterStats } = require('./imageGenerator');
+const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getMonthStats, getQuarterStats, getDecadeStats } = require('./imageGenerator');
 const { resolveTheme, isValidHex } = require('./themes');
 const { resolveQuote } = require('./quotes');
 
@@ -47,6 +47,7 @@ app.get('/', (req, res) => {
       '/countdown': 'Generate countdown image (PNG) - shows days remaining until a target date',
       '/month': 'Generate month progress image (PNG) - day blocks with weekends highlighted, today outlined',
       '/quarter': 'Generate quarter progress image (PNG) - Q1-Q4 blocks with the current quarter highlighted',
+      '/decade': 'Generate decade progress image (PNG) - 10 year blocks with the current year highlighted',
       '/stats': 'Get year progress statistics as JSON'
     },
     parameters: {
@@ -489,7 +490,26 @@ app.get('/quarter', async (req, res) => {
     const presets = {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
     };
 
     let width, height, paddingTop, paddingBottom;
@@ -511,6 +531,65 @@ app.get('/quarter', async (req, res) => {
     }
 
     const buffer = await generateQuarterProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
+    res.set('Content-Type', 'image/png');
+    res.send(buffer);
+  } catch (error) {
+    console.error('Error generating image:', error);
+    if (error.message.startsWith('Invalid')) {
+      res.status(400).json({ error: error.message });
+    } else {
+      res.status(500).json({ error: 'Failed to generate image' });
+    }
+  }
+});
+
+app.get('/decade', async (req, res) => {
+  try {
+    const timezone = req.query.timezone || 'UTC';
+    const presets = {
+      'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
+      'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 },
+      'pixel-7': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-8': { width: 1080, height: 2400, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro': { width: 1280, height: 2856, paddingTop: 130, paddingBottom: 120 },
+      'pixel-9-pro-xl': { width: 1344, height: 2992, paddingTop: 130, paddingBottom: 120 },
+      'galaxy-s24': { width: 1080, height: 2340, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-s24-ultra': { width: 1440, height: 3120, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-fold': { width: 1812, height: 2176, paddingTop: 120, paddingBottom: 110 },
+      'galaxy-flip': { width: 1080, height: 2640, paddingTop: 120, paddingBottom: 110 },
+      'oneplus-12': { width: 1440, height: 3168, paddingTop: 120, paddingBottom: 110 },
+      'generic-android': { width: 1080, height: 1920, paddingTop: 110, paddingBottom: 100 }
+    };
+
+    let width, height, paddingTop, paddingBottom;
+    if (req.query.preset && presets[req.query.preset]) {
+      const preset = presets[req.query.preset];
+      width = preset.width;
+      height = preset.height;
+      paddingTop = preset.paddingTop;
+      paddingBottom = preset.paddingBottom;
+    } else {
+      width = parseInt(req.query.width) || 800;
+      height = parseInt(req.query.height) || 500;
+      paddingTop = parseInt(req.query.paddingTop) || 0;
+      paddingBottom = parseInt(req.query.paddingBottom) || 0;
+    }
+
+    if (width < 400 || width > 6000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
+    }
+
+    const buffer = await generateDecadeProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
@@ -572,4 +651,4 @@ app.listen(PORT, () => {
   console.log(`🚀 Finite API running on http://localhost:${PORT}`);
 });
 
-module.exports = { getYearStats, getMonthStats, getQuarterStats };
+module.exports = { getYearStats, getMonthStats, getQuarterStats, getDecadeStats };
