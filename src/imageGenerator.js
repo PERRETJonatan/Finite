@@ -1,4 +1,5 @@
 const { createCanvas } = require('@napi-rs/canvas');
+const { resolveTheme, ensureContrast, mix, THEMES } = require('./themes');
 
 function getYearStats(timezone = 'UTC') {
   // Validate timezone
@@ -89,8 +90,9 @@ function getMonthStats(timezone = 'UTC') {
   };
 }
 
-async function generateYearProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
+async function generateYearProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null) {
   const stats = getYearStats(timezone);
+  const t = theme || resolveTheme();
   
   const canvas = createCanvas(width, height);
   
@@ -107,13 +109,13 @@ async function generateYearProgressImage(timezone = 'UTC', width = 800, height =
 
   // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#1a1a2e');
-  gradient.addColorStop(1, '#16213e');
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
   // Title
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.text;
   ctx.font = `bold ${Math.round(48 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(`Year ${stats.year} Progress`, width / 2, contentTop + 70 * scaleY);
@@ -125,21 +127,21 @@ async function generateYearProgressImage(timezone = 'UTC', width = 800, height =
   const barHeight = 50 * scale;
   const borderRadius = 25 * scale;
 
-  ctx.fillStyle = '#2d3748';
+  ctx.fillStyle = t.barBg;
   roundRect(ctx, barX, barY, barWidth, barHeight, borderRadius);
   ctx.fill();
 
   // Progress bar fill
   const progressWidth = (stats.daysPassed / stats.totalDays) * barWidth;
   const progressGradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
-  progressGradient.addColorStop(0, '#667eea');
-  progressGradient.addColorStop(1, '#764ba2');
+  progressGradient.addColorStop(0, t.primary);
+  progressGradient.addColorStop(1, t.secondary);
   ctx.fillStyle = progressGradient;
   roundRect(ctx, barX, barY, progressWidth, barHeight, borderRadius);
   ctx.fill();
 
   // Progress percentage on bar
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.textOnBar;
   ctx.font = `bold ${Math.round(24 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(`${stats.percentagePassed}%`, width / 2, barY + barHeight * 0.7);
@@ -152,13 +154,13 @@ async function generateYearProgressImage(timezone = 'UTC', width = 800, height =
   const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
 
   // Days Passed Card
-  drawCard(ctx, startX, cardY, cardWidth, cardHeight, '#667eea', 'Days Passed', stats.daysPassed.toString(), scale);
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Days Passed', stats.daysPassed.toString(), scale, t);
 
   // Days Remaining Card
-  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, '#f093fb', 'Days Remaining', stats.daysRemaining.toString(), scale);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Days Remaining', stats.daysRemaining.toString(), scale, t);
 
   // Percentage Remaining Card
-  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, '#4fd1c5', 'Remaining', `${stats.percentageRemaining}%`, scale);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Remaining', `${stats.percentageRemaining}%`, scale, t);
 
   // Days dots visualization
   const dotsStartY = cardY + cardHeight + 40 * scale;
@@ -198,13 +200,10 @@ async function generateYearProgressImage(timezone = 'UTC', width = 800, height =
     if (i < stats.daysPassed) {
       // Passed days - gradient color
       const gradientProgress = i / totalDots;
-      const r = Math.round(102 + (118 - 102) * gradientProgress);
-      const g = Math.round(126 + (75 - 126) * gradientProgress);
-      const b = Math.round(234 + (162 - 234) * gradientProgress);
-      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillStyle = mix(t.primary, t.secondary, gradientProgress);
     } else {
       // Remaining days - grey
-      ctx.fillStyle = '#3d4555';
+      ctx.fillStyle = t.upcoming;
     }
     
     ctx.fill();
@@ -227,9 +226,13 @@ function roundRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-function drawCard(ctx, x, y, width, height, color, label, value, scale = 1) {
+function drawCard(ctx, x, y, width, height, color, label, value, scale = 1, theme = null) {
+  const t = theme || resolveTheme();
+  // Accessibility guard: labels must stay readable on the (translucent) card surface
+  const labelColor = ensureContrast(color, t._bgAvg, 3.0);
+
   // Card background
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.fillStyle = t.cardFill;
   roundRect(ctx, x, y, width, height, 15 * scale);
   ctx.fill();
 
@@ -240,13 +243,13 @@ function drawCard(ctx, x, y, width, height, color, label, value, scale = 1) {
   ctx.stroke();
 
   // Value
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.text;
   ctx.font = `bold ${Math.round(42 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(value, x + width / 2, y + height * 0.5);
 
   // Label
-  ctx.fillStyle = color;
+  ctx.fillStyle = labelColor;
   ctx.font = `${Math.round(18 * scale)}px Inter`;
   ctx.fillText(label, x + width / 2, y + height * 0.8);
 }
@@ -302,8 +305,9 @@ function getLifeStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
+async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null) {
   const stats = getLifeStats(birthdate, timezone, maxAge);
+  const t = theme || resolveTheme();
   
   const canvas = createCanvas(width, height);
   
@@ -320,19 +324,19 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
 
   // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#1a1a2e');
-  gradient.addColorStop(1, '#16213e');
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
   // Title
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.text;
   ctx.font = `bold ${Math.round(44 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(`Life in Weeks`, width / 2, contentTop + 60 * scaleY);
   
   // Subtitle with age
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.font = `${Math.round(22 * scale)}px Inter`;
   ctx.fillText(`${stats.currentAge} years old • ${stats.maxAge} year lifespan`, width / 2, contentTop + 95 * scaleY);
 
@@ -344,13 +348,13 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
   const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
 
   // Weeks Lived Card
-  drawCard(ctx, startX, cardY, cardWidth, cardHeight, '#667eea', 'Weeks Lived', stats.weeksLived.toLocaleString(), scale * 0.85);
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Weeks Lived', stats.weeksLived.toLocaleString(), scale * 0.85, t);
 
   // Weeks Remaining Card
-  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, '#f093fb', 'Weeks Left', stats.weeksRemaining.toLocaleString(), scale * 0.85);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Weeks Left', stats.weeksRemaining.toLocaleString(), scale * 0.85, t);
 
   // Percentage Card
-  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, '#4fd1c5', 'Life Lived', `${stats.percentageLived}%`, scale * 0.85);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Life Lived', `${stats.percentageLived}%`, scale * 0.85, t);
 
   // Weeks dots visualization
   const dotsStartY = cardY + cardHeight + 30 * scale;
@@ -388,7 +392,7 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
         ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
       } else {
         // Remaining weeks - grey
-        ctx.fillStyle = '#3d4555';
+        ctx.fillStyle = t.upcoming;
       }
       
       ctx.fill();
@@ -449,8 +453,9 @@ function getLifeDaysStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
+async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null) {
   const stats = getLifeDaysStats(birthdate, timezone, maxAge);
+  const t = theme || resolveTheme();
   
   const canvas = createCanvas(width, height);
   
@@ -467,19 +472,19 @@ async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, w
 
   // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#1a1a2e');
-  gradient.addColorStop(1, '#16213e');
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
   // Title
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.text;
   ctx.font = `bold ${Math.round(44 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(`Life in Days`, width / 2, contentTop + 60 * scaleY);
   
   // Subtitle with age
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.font = `${Math.round(22 * scale)}px Inter`;
   ctx.fillText(`${stats.currentAge} years old • ${stats.maxAge} year lifespan`, width / 2, contentTop + 95 * scaleY);
 
@@ -491,13 +496,13 @@ async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, w
   const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
 
   // Days Lived Card
-  drawCard(ctx, startX, cardY, cardWidth, cardHeight, '#667eea', 'Days Lived', stats.daysLived.toLocaleString(), scale * 0.85);
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Days Lived', stats.daysLived.toLocaleString(), scale * 0.85, t);
 
   // Days Remaining Card
-  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, '#f093fb', 'Days Left', stats.daysRemaining.toLocaleString(), scale * 0.85);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Days Left', stats.daysRemaining.toLocaleString(), scale * 0.85, t);
 
   // Percentage Card
-  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, '#4fd1c5', 'Life Lived', `${stats.percentageLived}%`, scale * 0.85);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Life Lived', `${stats.percentageLived}%`, scale * 0.85, t);
 
   // Days dots visualization
   const dotsStartY = cardY + cardHeight + 30 * scale;
@@ -530,13 +535,10 @@ async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, w
       if (dayIndex < stats.daysLived) {
         // Lived days - gradient from blue to pink
         const gradientProgress = dayIndex / stats.totalDays;
-        const r = Math.round(102 + (240 - 102) * gradientProgress);
-        const g = Math.round(126 + (147 - 126) * gradientProgress);
-        const b = Math.round(234 + (251 - 234) * gradientProgress);
-        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        ctx.fillStyle = mix(t.primary, t.accent, gradientProgress);
       } else {
         // Remaining days - grey
-        ctx.fillStyle = '#3d4555';
+        ctx.fillStyle = t.upcoming;
       }
       
       ctx.fill();
@@ -598,8 +600,9 @@ function getCountdownStats(targetDate, timezone = 'UTC', title = 'Event') {
   };
 }
 
-async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Event', width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
+async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Event', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null) {
   const stats = getCountdownStats(targetDate, timezone, title);
+  const t = theme || resolveTheme();
   
   const canvas = createCanvas(width, height);
   
@@ -616,18 +619,18 @@ async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Eve
 
   // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#1a1a2e');
-  gradient.addColorStop(1, '#16213e');
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
   // Title (event name)
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.font = `${Math.round(28 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(stats.isToday ? '🎉 TODAY 🎉' : (stats.isPast ? 'Since' : 'Countdown to'), width / 2, contentTop + 50 * scaleY);
   
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.text;
   ctx.font = `bold ${Math.round(48 * scale)}px Inter`;
   ctx.fillText(stats.title, width / 2, contentTop + 110 * scaleY);
 
@@ -640,13 +643,13 @@ async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Eve
   });
   const [year, month, day] = targetDate.split('-').map(Number);
   const displayDate = dateFormatter.format(new Date(year, month - 1, day));
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.font = `${Math.round(22 * scale)}px Inter`;
   ctx.fillText(displayDate, width / 2, contentTop + 150 * scaleY);
 
   if (stats.isToday) {
     // Special "Today" display
-    ctx.fillStyle = '#4fd1c5';
+    ctx.fillStyle = t.tertiary;
     ctx.font = `bold ${Math.round(120 * scale)}px Inter`;
     ctx.fillText('🎊', width / 2, contentTop + 300 * scaleY);
   } else {
@@ -654,17 +657,17 @@ async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Eve
     const bigNumber = stats.daysRemaining;
     const bigNumberGradient = ctx.createLinearGradient(0, contentTop + 180 * scaleY, 0, contentTop + 320 * scaleY);
     if (stats.isPast) {
-      bigNumberGradient.addColorStop(0, '#a0aec0');
-      bigNumberGradient.addColorStop(1, '#718096');
+      bigNumberGradient.addColorStop(0, t.textMuted);
+      bigNumberGradient.addColorStop(1, t.textMuted);
     } else {
-      bigNumberGradient.addColorStop(0, '#667eea');
-      bigNumberGradient.addColorStop(1, '#764ba2');
+      bigNumberGradient.addColorStop(0, t.primary);
+      bigNumberGradient.addColorStop(1, t.secondary);
     }
     ctx.fillStyle = bigNumberGradient;
     ctx.font = `bold ${Math.round(140 * scale)}px Inter`;
     ctx.fillText(bigNumber.toLocaleString(), width / 2, contentTop + 310 * scaleY);
     
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = t.text;
     ctx.font = `${Math.round(32 * scale)}px Inter`;
     ctx.fillText(stats.isPast ? 'days ago' : 'days to go', width / 2, contentTop + 360 * scaleY);
   }
@@ -678,21 +681,22 @@ async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Eve
 
   if (!stats.isToday) {
     // Weeks Card
-    drawCard(ctx, startX, cardY, cardWidth, cardHeight, '#667eea', 'Weeks', stats.weeksRemaining.toLocaleString(), scale * 0.8);
+    drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Weeks', stats.weeksRemaining.toLocaleString(), scale * 0.8, t);
 
     // Months Card
-    drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, '#f093fb', 'Months', stats.monthsRemaining.toLocaleString(), scale * 0.8);
+    drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Months', stats.monthsRemaining.toLocaleString(), scale * 0.8, t);
 
     // Hours Card
     const hoursRemaining = stats.daysRemaining * 24;
-    drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, '#4fd1c5', 'Hours', hoursRemaining.toLocaleString(), scale * 0.8);
+    drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Hours', hoursRemaining.toLocaleString(), scale * 0.8, t);
   }
 
   return canvas.toBuffer('image/png');
 }
 
-async function generateMonthProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0) {
+async function generateMonthProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null) {
   const stats = getMonthStats(timezone);
+  const t = theme || resolveTheme();
 
   const canvas = createCanvas(width, height);
 
@@ -709,13 +713,13 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
 
   // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#1a1a2e');
-  gradient.addColorStop(1, '#16213e');
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
 
   // Title
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.text;
   ctx.font = `bold ${Math.round(48 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(`${stats.monthName} ${stats.year} Progress`, width / 2, contentTop + 70 * scaleY);
@@ -727,21 +731,21 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
   const barHeight = 50 * scale;
   const borderRadius = 25 * scale;
 
-  ctx.fillStyle = '#2d3748';
+  ctx.fillStyle = t.barBg;
   roundRect(ctx, barX, barY, barWidth, barHeight, borderRadius);
   ctx.fill();
 
   // Progress bar fill
   const progressWidth = (stats.daysPassed / stats.totalDays) * barWidth;
   const progressGradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
-  progressGradient.addColorStop(0, '#667eea');
-  progressGradient.addColorStop(1, '#764ba2');
+  progressGradient.addColorStop(0, t.primary);
+  progressGradient.addColorStop(1, t.secondary);
   ctx.fillStyle = progressGradient;
   roundRect(ctx, barX, barY, progressWidth, barHeight, borderRadius);
   ctx.fill();
 
   // Progress percentage on bar
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.textOnBar;
   ctx.font = `bold ${Math.round(24 * scale)}px Inter`;
   ctx.textAlign = 'center';
   ctx.fillText(`${stats.percentagePassed}%`, width / 2, barY + barHeight * 0.7);
@@ -753,9 +757,9 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
   const cardGap = 30 * scale;
   const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
 
-  drawCard(ctx, startX, cardY, cardWidth, cardHeight, '#667eea', 'Days Passed', stats.daysPassed.toString(), scale);
-  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, '#f093fb', 'Days Remaining', stats.daysRemaining.toString(), scale);
-  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, '#4fd1c5', 'Remaining', `${stats.percentageRemaining}%`, scale);
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Days Passed', stats.daysPassed.toString(), scale, t);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Days Remaining', stats.daysRemaining.toString(), scale, t);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Remaining', `${stats.percentageRemaining}%`, scale, t);
 
   // Calendar grid: one block per day, weeks as rows starting Sunday
   const gridStartY = cardY + cardHeight + 40 * scale;
@@ -787,16 +791,13 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
 
     if (isPassed) {
       if (isWeekend) {
-        ctx.fillStyle = '#f093fb';
+        ctx.fillStyle = t.accent;
       } else {
         const gradientProgress = day / stats.totalDays;
-        const r = Math.round(102 + (118 - 102) * gradientProgress);
-        const g = Math.round(126 + (75 - 126) * gradientProgress);
-        const b = Math.round(234 + (162 - 234) * gradientProgress);
-        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        ctx.fillStyle = mix(t.primary, t.secondary, gradientProgress);
       }
     } else {
-      ctx.fillStyle = isWeekend ? '#453a55' : '#3d4555';
+      ctx.fillStyle = isWeekend ? t.upcomingWeekend : t.upcoming;
     }
 
     roundRect(ctx, blockX, blockY, blockW, blockH, blockRadius);
@@ -804,7 +805,7 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
 
     if (isToday) {
       // Highlight today with a white outline
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = t.text;
       ctx.lineWidth = Math.max(2, Math.round(3 * scale));
       roundRect(ctx, blockX, blockY, blockW, blockH, blockRadius);
       ctx.stroke();
@@ -815,26 +816,26 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
   const legendY = contentBottom - 20 * scale;
   ctx.font = `${Math.round(16 * scale)}px Inter`;
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f093fb';
+  ctx.fillStyle = t.accent;
   roundRect(ctx, gridStartX, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
   ctx.fill();
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.fillText('Weekends', gridStartX + 20 * scale, legendY);
 
-  ctx.fillStyle = '#3d4555';
+  ctx.fillStyle = t.upcoming;
   roundRect(ctx, gridStartX + 100 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
   ctx.fill();
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.fillText('Upcoming weekdays', gridStartX + 120 * scale, legendY);
 
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = t.text;
   ctx.lineWidth = Math.max(1, Math.round(2 * scale));
   roundRect(ctx, gridStartX + 260 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
   ctx.stroke();
-  ctx.fillStyle = '#a0aec0';
+  ctx.fillStyle = t.textMuted;
   ctx.fillText('Today', gridStartX + 280 * scale, legendY);
 
   return canvas.toBuffer('image/png');
 }
 
-module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats };
+module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats, resolveTheme, THEMES };
