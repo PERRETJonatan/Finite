@@ -2,6 +2,19 @@ const express = require('express');
 const { GlobalFonts } = require('@napi-rs/canvas');
 const path = require('path');
 const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats } = require('./imageGenerator');
+const { resolveTheme, isValidHex } = require('./themes');
+
+function themeFromQuery(req) {
+  const opts = {};
+  if (req.query.colorScheme) opts.colorScheme = req.query.colorScheme;
+  for (const key of ['primaryColor', 'secondaryColor', 'bgStart', 'bgEnd']) {
+    if (req.query[key]) {
+      if (!isValidHex(req.query[key])) throw new Error('Invalid color hex');
+      opts[key] = req.query[key];
+    }
+  }
+  return resolveTheme(opts);
+}
 
 // Register fonts (do this once at startup)
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Regular.ttf'), 'Inter');
@@ -28,7 +41,12 @@ app.get('/', (req, res) => {
         height: 'Optional image height in pixels. Defaults to 500.',
         paddingTop: 'Optional top padding in pixels for clock/status bar area. Defaults to 0.',
         paddingBottom: 'Optional bottom padding in pixels for widgets/dock area. Defaults to 0.',
-        preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max'
+        preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max',
+        colorScheme: 'Optional color theme on all image endpoints: warm, cool, sunset, ocean, forest',
+        primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
+        secondaryColor: 'Optional 6-digit hex overriding the secondary color',
+        bgStart: 'Optional 6-digit hex for the background gradient start',
+        bgEnd: 'Optional 6-digit hex for the background gradient end'
       },
       life: {
         birthdate: 'Required. Date of birth in YYYY-MM-DD format.',
@@ -94,15 +112,13 @@ app.get('/life', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom);
+    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
     console.error('Error generating life image:', error);
-    if (error.message === 'Invalid timezone') {
-      res.status(400).json({ error: 'Invalid timezone' });
-    } else if (error.message === 'Invalid birthdate') {
-      res.status(400).json({ error: 'Invalid birthdate' });
+    if (error.message.startsWith('Invalid')) {
+      res.status(400).json({ error: error.message });
     } else {
       res.status(500).json({ error: 'Failed to generate image' });
     }
@@ -156,15 +172,13 @@ app.get('/life-days', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom);
+    const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
     console.error('Error generating life days image:', error);
-    if (error.message === 'Invalid timezone') {
-      res.status(400).json({ error: 'Invalid timezone' });
-    } else if (error.message === 'Invalid birthdate') {
-      res.status(400).json({ error: 'Invalid birthdate' });
+    if (error.message.startsWith('Invalid')) {
+      res.status(400).json({ error: error.message });
     } else {
       res.status(500).json({ error: 'Failed to generate image' });
     }
@@ -223,15 +237,13 @@ app.get('/countdown', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
     }
     
-    const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom);
+    const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
     console.error('Error generating countdown image:', error);
-    if (error.message === 'Invalid timezone') {
-      res.status(400).json({ error: 'Invalid timezone' });
-    } else if (error.message === 'Invalid target date') {
-      res.status(400).json({ error: 'Invalid target date' });
+    if (error.message.startsWith('Invalid')) {
+      res.status(400).json({ error: error.message });
     } else {
       res.status(500).json({ error: 'Failed to generate image' });
     }
@@ -279,13 +291,13 @@ app.get('/image', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
     }
     
-    const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom);
+    const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
     console.error('Error generating image:', error);
-    if (error.message === 'Invalid timezone') {
-      res.status(400).json({ error: 'Invalid timezone' });
+    if (error.message.startsWith('Invalid')) {
+      res.status(400).json({ error: error.message });
     } else {
       res.status(500).json({ error: 'Failed to generate image' });
     }
@@ -323,13 +335,13 @@ app.get('/month', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
     }
 
-    const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom);
+    const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
     console.error('Error generating image:', error);
-    if (error.message === 'Invalid timezone') {
-      res.status(400).json({ error: 'Invalid timezone' });
+    if (error.message.startsWith('Invalid')) {
+      res.status(400).json({ error: error.message });
     } else {
       res.status(500).json({ error: 'Failed to generate image' });
     }

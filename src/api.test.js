@@ -36,6 +36,19 @@ before(async () => {
   // Import app and start server
   const express = require('express');
   const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage } = require('./imageGenerator');
+  const { resolveTheme, isValidHex } = require('./themes');
+
+  function themeFromQuery(req) {
+    const opts = {};
+    if (req.query.colorScheme) opts.colorScheme = req.query.colorScheme;
+    for (const key of ['primaryColor', 'secondaryColor', 'bgStart', 'bgEnd']) {
+      if (req.query[key]) {
+        if (!isValidHex(req.query[key])) throw new Error('Invalid color hex');
+        opts[key] = req.query[key];
+      }
+    }
+    return resolveTheme(opts);
+  }
   
   const app = express();
   
@@ -55,7 +68,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom);
+      const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -78,7 +91,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom);
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -101,7 +114,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom);
+      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -124,7 +137,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom);
+      const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -140,7 +153,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
 
-      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom);
+      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -287,5 +300,27 @@ describe('API Endpoints', () => {
   test('GET /month with invalid timezone returns error', async () => {
     const res = await request('/month?timezone=Invalid/Zone');
     assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with warm color scheme', async () => {
+    const res = await request('/image?colorScheme=warm');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /image with unknown color scheme returns 400', async () => {
+    const res = await request('/image?colorScheme=banana');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with invalid hex returns 400', async () => {
+    const res = await request('/image?primaryColor=ZZZZZZ');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with custom colors returns PNG', async () => {
+    const res = await request('/image?primaryColor=FF6B6B&bgStart=F5F5F5&bgEnd=FFFFFF');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body[0], 0x89, 'Should be PNG');
   });
 });
