@@ -6,6 +6,7 @@ const { resolveTheme, isValidHex } = require('./themes');
 
 function themeFromQuery(req) {
   const opts = {};
+  if (req.query.theme) opts.theme = req.query.theme;
   if (req.query.colorScheme) opts.colorScheme = req.query.colorScheme;
   for (const key of ['primaryColor', 'secondaryColor', 'bgStart', 'bgEnd']) {
     if (req.query[key]) {
@@ -13,6 +14,7 @@ function themeFromQuery(req) {
       opts[key] = req.query[key];
     }
   }
+  opts.timezone = req.query.timezone || 'UTC';
   return resolveTheme(opts);
 }
 
@@ -43,6 +45,7 @@ app.get('/', (req, res) => {
         paddingBottom: 'Optional bottom padding in pixels for widgets/dock area. Defaults to 0.',
         preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max, desktop-1080p, desktop-1440p, desktop-4k, ultrawide, ultrawide-5120, macbook, macbook-pro-14, macbook-pro-16, pixel-7, pixel-8, pixel-9, pixel-9-pro, pixel-9-pro-xl, galaxy-s24, galaxy-s24-ultra, galaxy-fold, galaxy-flip, oneplus-12, generic-android',
         colorScheme: 'Optional color theme on all image endpoints: warm, cool, sunset, ocean, forest',
+        theme: 'Optional base theme on all image endpoints: dark (default), light, auto (follows local time in timezone)',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
         bgStart: 'Optional 6-digit hex for the background gradient start',

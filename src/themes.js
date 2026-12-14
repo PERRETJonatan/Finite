@@ -69,34 +69,61 @@ function mix(hexA, hexB, factor) {
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * factor)).join(', ')})`;
 }
 
-function resolveTheme({ colorScheme, primaryColor, secondaryColor, bgStart, bgEnd } = {}) {
+const LIGHT_BASE = {
+  bgStart: '#f1f5f9',
+  bgEnd: '#e2e8f0',
+  primary: '#667eea',
+  secondary: '#764ba2',
+  accent: '#f093fb',
+  tertiary: '#4fd1c5',
+  text: '#1e293b',
+  textMuted: '#475569',
+  barBg: '#cbd5e1',
+  cardFill: 'rgba(0, 0, 0, 0.07)',
+  upcoming: '#cbd5e1',
+  upcomingWeekend: '#c7d2fe'
+};
+
+function isDaytime(timezone = 'UTC') {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: timezone, hour: 'numeric', hour12: false }).format(new Date()));
+  return hour >= 6 && hour < 18;
+}
+
+function resolveTheme({ theme, colorScheme, primaryColor, secondaryColor, bgStart, bgEnd, timezone = 'UTC' } = {}) {
+  if (theme && !['dark', 'light', 'auto'].includes(theme)) throw new Error('Invalid theme');
   if (colorScheme && !THEMES[colorScheme]) {
     throw new Error('Invalid color scheme');
   }
 
-  const theme = { ...(colorScheme ? THEMES[colorScheme] : DEFAULT_THEME) };
+  const isLightBase = theme === 'light' || (theme === 'auto' && isDaytime(timezone));
+  const t = { ...(isLightBase ? LIGHT_BASE : DEFAULT_THEME) };
+  if (colorScheme) {
+    // Color schemes override the accent colors on top of the chosen base theme.
+    const preset = THEMES[colorScheme];
+    for (const key of ['primary', 'secondary', 'accent', 'tertiary']) t[key] = preset[key];
+  }
 
   const custom = { primary: primaryColor, secondary: secondaryColor, bgStart, bgEnd };
   for (const [field, value] of Object.entries(custom)) {
     if (value !== undefined && value !== '') {
       if (!isValidHex(value)) throw new Error('Invalid color hex');
-      theme[field] = normalizeHex(value);
+      t[field] = normalizeHex(value);
     }
   }
 
   // Accessibility guard: text must stay readable on the resolved background.
   // Card fills are translucent, so the effective card surface is close to the background average.
-  const bgAvg = rgbToHex(hexToRgb(theme.bgStart).map((v, i) => Math.round((v + hexToRgb(theme.bgEnd)[i]) / 2)));
-  theme._bgAvg = bgAvg;
-  theme.text = ensureContrast(theme.text, bgAvg, 4.5);
-  theme.textMuted = ensureContrast(theme.textMuted, bgAvg, 3.0);
-  const barMid = rgbToHex(hexToRgb(theme.primary).map((v, i) => Math.round((v + hexToRgb(theme.secondary)[i]) / 2)));
-  theme.textOnBar = ensureContrast(theme.text, barMid, 4.5);
+  const bgAvg = rgbToHex(hexToRgb(t.bgStart).map((v, i) => Math.round((v + hexToRgb(t.bgEnd)[i]) / 2)));
+  t._bgAvg = bgAvg;
+  t.text = ensureContrast(t.text, bgAvg, 4.5);
+  t.textMuted = ensureContrast(t.textMuted, bgAvg, 3.0);
+  const barMid = rgbToHex(hexToRgb(t.primary).map((v, i) => Math.round((v + hexToRgb(t.secondary)[i]) / 2)));
+  t.textOnBar = ensureContrast(t.text, barMid, 4.5);
   const isLightBg = luminance(bgAvg) > 0.35;
-  theme.barBg = isLightBg ? '#e2e8f0' : '#2d3748';
-  theme.cardFill = isLightBg ? 'rgba(0, 0, 0, 0.07)' : 'rgba(255, 255, 255, 0.1)';
+  t.barBg = isLightBg ? '#e2e8f0' : '#2d3748';
+  t.cardFill = isLightBg ? 'rgba(0, 0, 0, 0.07)' : 'rgba(255, 255, 255, 0.1)';
 
-  return theme;
+  return t;
 }
 
-module.exports = { THEMES, DEFAULT_THEME, resolveTheme, isValidHex, normalizeHex, luminance, contrast, ensureContrast, mix, hexToRgb, rgbToHex };
+module.exports = { THEMES, DEFAULT_THEME, LIGHT_BASE, isDaytime, resolveTheme, isValidHex, normalizeHex, luminance, contrast, ensureContrast, mix, hexToRgb, rgbToHex };

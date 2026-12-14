@@ -55,4 +55,20 @@ describe('Color themes', () => {
     const png = await generateYearProgressImage('UTC', 800, 500, 0, 0);
     assert.strictEqual(png[0], 0x89);
   });
+
+  test('light theme base uses dark text on light background', () => {
+    const t = resolveTheme({ theme: 'light' });
+    assert.ok(contrast(t.text, t._bgAvg) >= 4.5);
+    assert.ok(t.text !== '#ffffff', 'light theme text should be dark');
+    assert.ok(contrast(t.textMuted, t._bgAvg) >= 3.0);
+  });
+
+  test('rejects invalid theme', () => {
+    assert.throws(() => resolveTheme({ theme: 'banana' }), { message: 'Invalid theme' });
+  });
+
+  test('auto theme resolves for any time of day', () => {
+    const t = resolveTheme({ theme: 'auto', timezone: 'Europe/Zurich' });
+    assert.ok(contrast(t.text, t._bgAvg) >= 4.5);
+  });
 });
