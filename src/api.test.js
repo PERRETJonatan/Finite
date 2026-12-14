@@ -37,6 +37,7 @@ before(async () => {
   const express = require('express');
   const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage } = require('./imageGenerator');
   const { resolveTheme, isValidHex } = require('./themes');
+  const { resolveQuote } = require('./quotes');
 
   function themeFromQuery(req) {
     const opts = {};
@@ -50,6 +51,17 @@ before(async () => {
     }
     opts.timezone = req.query.timezone || 'UTC';
     return resolveTheme(opts);
+  }
+
+  function quoteFromQuery(req) {
+    if (req.query.quote !== 'true') return null;
+    return resolveQuote({
+      customQuote: req.query.customQuote,
+      customAuthor: req.query.customAuthor,
+      position: req.query.quotePosition || 'bottom',
+      timezone: req.query.timezone || 'UTC',
+      random: req.query.randomQuote === 'true'
+    });
   }
   
   const app = express();
@@ -77,7 +89,7 @@ before(async () => {
         'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 }
       };
       const p = req.query.preset ? PRESETS[req.query.preset] : null;
-      const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req));
+      const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req), quoteFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -100,7 +112,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -123,7 +135,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -146,7 +158,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+      const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -162,7 +174,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
 
-      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -360,6 +372,27 @@ describe('API Endpoints', () => {
 
   test('GET /image with invalid theme returns 400', async () => {
     const res = await request('/image?theme=banana');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with quote overlay returns PNG', async () => {
+    const res = await request('/image?quote=true');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /image with custom quote returns PNG', async () => {
+    const res = await request('/image?quote=true&customQuote=Be+here+now&customAuthor=Test&quotePosition=top');
+    assert.strictEqual(res.status, 200);
+  });
+
+  test('GET /image with invalid quote position returns 400', async () => {
+    const res = await request('/image?quote=true&quotePosition=side');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with too long custom quote returns 400', async () => {
+    const res = await request(`/image?quote=true&customQuote=${'x'.repeat(201)}`);
     assert.strictEqual(res.status, 400);
   });
 });
