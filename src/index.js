@@ -41,7 +41,7 @@ app.get('/', (req, res) => {
         height: 'Optional image height in pixels. Defaults to 500.',
         paddingTop: 'Optional top padding in pixels for clock/status bar area. Defaults to 0.',
         paddingBottom: 'Optional bottom padding in pixels for widgets/dock area. Defaults to 0.',
-        preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max',
+        preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max, desktop-1080p, desktop-1440p, desktop-4k, ultrawide, ultrawide-5120, macbook, macbook-pro-14, macbook-pro-16',
         colorScheme: 'Optional color theme on all image endpoints: warm, cool, sunset, ocean, forest',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -60,7 +60,15 @@ app.get('/', (req, res) => {
     presets: {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 220, paddingBottom: 340 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 220, paddingBottom: 340 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
     }
   });
 });
@@ -89,7 +97,15 @@ app.get('/life', async (req, res) => {
     const presets = {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -108,8 +124,8 @@ app.get('/life', async (req, res) => {
     }
     
     // Validate dimensions
-    if (width < 400 || width > 3000 || height < 300 || height > 4000) {
-      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
+    if (width < 400 || width > 6000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
     const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
@@ -149,7 +165,15 @@ app.get('/life-days', async (req, res) => {
     const presets = {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -168,8 +192,8 @@ app.get('/life-days', async (req, res) => {
     }
     
     // Validate dimensions
-    if (width < 400 || width > 3000 || height < 300 || height > 4000) {
-      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
+    if (width < 400 || width > 6000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
     const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
@@ -214,7 +238,15 @@ app.get('/countdown', async (req, res) => {
     const presets = {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -233,8 +265,8 @@ app.get('/countdown', async (req, res) => {
     }
     
     // Validate dimensions
-    if (width < 400 || width > 3000 || height < 300 || height > 4000) {
-      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
+    if (width < 400 || width > 6000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
     const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req));
@@ -268,7 +300,15 @@ app.get('/image', async (req, res) => {
     const presets = {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
     };
     
     let width, height, paddingTop, paddingBottom;
@@ -287,8 +327,8 @@ app.get('/image', async (req, res) => {
     }
     
     // Validate dimensions
-    if (width < 400 || width > 3000 || height < 300 || height > 4000) {
-      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
+    if (width < 400 || width > 6000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
     const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
@@ -312,7 +352,15 @@ app.get('/month', async (req, res) => {
     const presets = {
       'iphone-standard': { width: 1170, height: 2532, paddingTop: 200, paddingBottom: 300 },
       'iphone-pro': { width: 1179, height: 2556, paddingTop: 200, paddingBottom: 300 },
-      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 }
+      'iphone-pro-max': { width: 1290, height: 2796, paddingTop: 540, paddingBottom: 560 },
+      'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+      'desktop-1440p': { width: 2560, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'ultrawide-5120': { width: 5120, height: 1440, paddingTop: 0, paddingBottom: 0 },
+      'macbook': { width: 2560, height: 1600, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-14': { width: 2880, height: 1800, paddingTop: 0, paddingBottom: 0 },
+      'macbook-pro-16': { width: 3024, height: 1964, paddingTop: 0, paddingBottom: 0 }
     };
 
     let width, height, paddingTop, paddingBottom;
@@ -331,8 +379,8 @@ app.get('/month', async (req, res) => {
     }
 
     // Validate dimensions
-    if (width < 400 || width > 3000 || height < 300 || height > 4000) {
-      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-3000, Height: 300-4000' });
+    if (width < 400 || width > 6000 || height < 300 || height > 4000) {
+      return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
 
     const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
