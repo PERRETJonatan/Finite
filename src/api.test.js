@@ -41,6 +41,7 @@ before(async () => {
   const { parseEvents } = require('./events');
   const { parseHighlights } = require('./highlights');
   const { buildAchievements, parseCustomAchievements } = require('./achievements');
+  const { parseMilestoneAges, DEFAULT_AGES } = require('./milestones');
 
   function themeFromQuery(req) {
     const opts = {};
@@ -88,6 +89,17 @@ before(async () => {
     const raw = req.query.achievements;
     if (!raw || raw === 'false') return null;
     return buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(raw)).achievements;
+  }
+
+  function milestonesFromQuery(req) {
+    const custom = req.query.customMilestones;
+    const raw = req.query.milestones;
+    if (custom) return parseMilestoneAges(custom);
+    if (raw && raw !== 'false') {
+      if (raw === 'true') return DEFAULT_AGES;
+      return parseMilestoneAges(raw);
+    }
+    return null;
   }
 
   app.get('/achievements', (req, res) => {
@@ -138,7 +150,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events), parseHighlights(req.query.highlights), achievementsFromQuery(req));
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events), parseHighlights(req.query.highlights), achievementsFromQuery(req), milestonesFromQuery(req));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
@@ -161,7 +173,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, milestonesFromQuery(req));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
@@ -558,5 +570,31 @@ describe('API Endpoints', () => {
     const res = await request('/life?birthdate=1990-05-15&achievements=true');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /life with milestone ages returns PNG', async () => {
+    const res = await request('/life?birthdate=1990-05-15&milestones=true');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /life with custom milestone ages returns PNG', async () => {
+    const res = await request('/life?birthdate=1990-05-15&customMilestones=18,21,30,40,65');
+    assert.strictEqual(res.status, 200);
+  });
+
+  test('GET /life-days with milestone ages returns PNG', async () => {
+    const res = await request('/life-days?birthdate=1990-05-15&milestones=true');
+    assert.strictEqual(res.status, 200);
+  });
+
+  test('GET /life with invalid milestone age returns 400', async () => {
+    const res = await request('/life?birthdate=1990-05-15&milestones=banana');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /life with out-of-range milestone age returns 400', async () => {
+    const res = await request('/life?birthdate=1990-05-15&milestones=140');
+    assert.strictEqual(res.status, 400);
   });
 });

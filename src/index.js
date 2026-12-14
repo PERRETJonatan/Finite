@@ -7,6 +7,7 @@ const { resolveQuote } = require('./quotes');
 const { parseEvents } = require('./events');
 const { parseHighlights } = require('./highlights');
 const { buildAchievements, parseCustomAchievements } = require('./achievements');
+const { parseMilestoneAges, DEFAULT_AGES } = require('./milestones');
 
 function themeFromQuery(req) {
   const opts = {};
@@ -54,6 +55,17 @@ function achievementsFromQuery(req) {
   return buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(raw)).achievements;
 }
 
+function milestonesFromQuery(req) {
+  const custom = req.query.customMilestones;
+  const raw = req.query.milestones;
+  if (custom) return parseMilestoneAges(custom);
+  if (raw && raw !== 'false') {
+    if (raw === 'true') return DEFAULT_AGES;
+    return parseMilestoneAges(raw);
+  }
+  return null;
+}
+
 // Register fonts (do this once at startup)
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Regular.ttf'), 'Inter');
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Bold.ttf'), 'InterBold');
@@ -94,6 +106,8 @@ app.get('/', (req, res) => {
         events: 'Optional on /life: comma-separated event markers, YYYY-MM-DD:Label (labels max 20 chars)',
         highlights: 'Optional on /life: comma-separated highlighted dates, YYYY-MM-DD or YYYY-MM-DD:category (happy/green, sad/red, milestone/gold)',
         achievements: "Optional on /life and /achievements: 'true' for auto milestones, or comma list YYYY-MM-DD:Label (labels max 20 chars). Top-3 summary strip + emoji markers on /life",
+        milestones: "Optional on /life and /life-days: 'true' highlights milestone ages (18, 21, 30, 40, 50, 60, 70) with decade bands and row labels",
+        customMilestones: 'Optional on /life and /life-days: comma-separated ages, e.g. 18,21,30,40,65 (each 1-120)',
         randomQuote: 'Set quote=true and randomQuote=true for a random quote per request instead of the daily quote',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -202,7 +216,7 @@ app.get('/life', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req), highlightsFromQuery(req), achievementsFromQuery(req));
+    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req), highlightsFromQuery(req), achievementsFromQuery(req), milestonesFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
     res.send(buffer);
   } catch (error) {
@@ -281,7 +295,7 @@ app.get('/life-days', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+    const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, milestonesFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
     res.send(buffer);
   } catch (error) {

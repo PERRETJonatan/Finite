@@ -308,7 +308,7 @@ function getLifeStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null, highlights = null, achievements = null) {
+async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null, highlights = null, achievements = null, milestones = null) {
   const stats = getLifeStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -391,6 +391,28 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
   const dotSpacingY = dotsAreaHeight / rows;
   const dotRadius = Math.min(dotSpacingX, dotSpacingY) * 0.4;
   
+  // Age milestone decade bands + row labels
+  if (milestones && milestones.length) {
+    for (let decade = 0; decade * 10 < rows; decade++) {
+      const bandTop = dotsStartY + decade * 10 * dotSpacingY;
+      const bandH = Math.min(10 * dotSpacingY, dotsStartY + dotsAreaHeight - bandTop);
+      if (bandH > 0 && decade % 2 === 0) {
+        ctx.fillStyle = t.cardFill;
+        roundRect(ctx, dotsStartX - 6 * scale, bandTop, dotsAreaWidth + 12 * scale, bandH, 6 * scale);
+        ctx.fill();
+      }
+    }
+    ctx.font = `bold ${Math.round(12 * scale)}px Inter`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = t.accent;
+    for (const age of milestones) {
+      if (age >= rows) continue;
+      const rowY = dotsStartY + age * dotSpacingY + dotSpacingY / 2 + 4 * scale;
+      ctx.fillText(String(age), width - 42 * scaleX, rowY);
+    }
+    ctx.textAlign = 'center';
+  }
+
   // Draw all weeks as dots
   for (let year = 0; year < rows; year++) {
     for (let week = 0; week < cols; week++) {
@@ -415,6 +437,7 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
         ctx.fillStyle = t.upcoming;
       }
       
+      if (milestones && milestones.includes(year)) ctx.fillStyle = t.accent;
       ctx.fill();
     }
   }
@@ -566,7 +589,7 @@ function getLifeDaysStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
+async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, milestones = null) {
   const stats = getLifeDaysStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -633,6 +656,28 @@ async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, w
   const dotSpacingY = dotsAreaHeight / rows;
   const dotRadius = Math.min(dotSpacingX, dotSpacingY) * 0.4;
   
+  // Age milestone decade bands + row labels
+  if (milestones && milestones.length) {
+    for (let decade = 0; decade * 10 < rows; decade++) {
+      const bandTop = dotsStartY + decade * 10 * dotSpacingY;
+      const bandH = Math.min(10 * dotSpacingY, dotsStartY + dotsAreaHeight - bandTop);
+      if (bandH > 0 && decade % 2 === 0) {
+        ctx.fillStyle = t.cardFill;
+        roundRect(ctx, dotsStartX - 6 * scale, bandTop, dotsAreaWidth + 12 * scale, bandH, 6 * scale);
+        ctx.fill();
+      }
+    }
+    ctx.font = `bold ${Math.round(12 * scale)}px Inter`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = t.accent;
+    for (const age of milestones) {
+      if (age >= rows) continue;
+      const rowY = dotsStartY + age * dotSpacingY + dotSpacingY / 2 + 4 * scale;
+      ctx.fillText(String(age), width - 42 * scaleX, rowY);
+    }
+    ctx.textAlign = 'center';
+  }
+
   // Draw all days as dots
   for (let year = 0; year < rows; year++) {
     for (let day = 0; day < cols; day++) {
