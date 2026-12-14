@@ -1,5 +1,6 @@
 const { createCanvas } = require('@napi-rs/canvas');
 const { resolveTheme, ensureContrast, mix, THEMES } = require('./themes');
+const { CATEGORY_COLORS } = require('./highlights');
 
 function getYearStats(timezone = 'UTC') {
   // Validate timezone
@@ -306,7 +307,7 @@ function getLifeStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null) {
+async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null, highlights = null) {
   const stats = getLifeStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -360,7 +361,7 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
   // Weeks dots visualization
   const dotsStartY = cardY + cardHeight + 30 * scale;
   const dotsAreaWidth = width - 60 * scaleX;
-  const dotsAreaHeight = contentBottom - dotsStartY - 30 * scale;
+  const dotsAreaHeight = contentBottom - dotsStartY - 46 * scale;
   const dotsStartX = 30 * scaleX;
   
   // Calculate optimal grid layout - 52 columns (weeks per year) x maxAge rows
@@ -420,7 +421,7 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
       ctx.stroke();
     }
 
-    const eventLegendY = contentBottom - 14 * scale;
+    const eventLegendY = contentBottom - (highlights && highlights.length ? 40 : 14) * scale;
     ctx.font = `${Math.round(14 * scale)}px Inter`;
     ctx.textAlign = 'left';
     let legendX = dotsStartX;
@@ -434,6 +435,41 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
       ctx.fillStyle = t.textMuted;
       ctx.fillText(ev.label, legendX + 14 * scale, eventLegendY);
       legendX += ctx.measureText(ev.label).width + 30 * scale;
+    }
+  }
+
+  // Highlighted weeks: colored fill + legend row
+  if (highlights && highlights.length) {
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const [by, bm, bd] = birthdate.split('-').map(Number);
+    const birthDate = new Date(by, bm - 1, bd);
+
+    for (const hl of highlights) {
+      const weekIndex = Math.floor((hl.date - birthDate) / msPerWeek);
+      if (weekIndex < 0 || weekIndex >= stats.totalWeeks) continue;
+      const year = Math.floor(weekIndex / 52);
+      const week = weekIndex % 52;
+      const dotX = dotsStartX + week * dotSpacingX + dotSpacingX / 2;
+      const dotY = dotsStartY + year * dotSpacingY + dotSpacingY / 2;
+      ctx.fillStyle = hl.color;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, dotRadius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const highlightLegendY = contentBottom - 14 * scale;
+    ctx.font = `${Math.round(14 * scale)}px Inter`;
+    ctx.textAlign = 'left';
+    const seen = [...new Set(highlights.map((h) => h.category))];
+    let hlLegendX = dotsStartX;
+    for (const category of seen) {
+      if (hlLegendX > width - 120 * scaleX) break;
+      ctx.fillStyle = CATEGORY_COLORS[category];
+      roundRect(ctx, hlLegendX, highlightLegendY - 12 * scale, 12 * scale, 12 * scale, 3 * scale);
+      ctx.fill();
+      ctx.fillStyle = t.textMuted;
+      ctx.fillText(category, hlLegendX + 18 * scale, highlightLegendY);
+      hlLegendX += ctx.measureText(category).width + 34 * scale;
     }
   }
 

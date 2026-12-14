@@ -39,6 +39,7 @@ before(async () => {
   const { resolveTheme, isValidHex } = require('./themes');
   const { resolveQuote } = require('./quotes');
   const { parseEvents } = require('./events');
+  const { parseHighlights } = require('./highlights');
 
   function themeFromQuery(req) {
     const opts = {};
@@ -120,7 +121,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events));
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events), parseHighlights(req.query.highlights));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
@@ -498,6 +499,22 @@ describe('API Endpoints', () => {
 
   test('GET /life with too long event label returns 400', async () => {
     const res = await request('/life?birthdate=1990-05-15&events=2012-06-15:' + 'x'.repeat(21));
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /life with highlights returns PNG', async () => {
+    const res = await request('/life?birthdate=1990-05-15&highlights=2020-03-15,2022-06-20:gold');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /life with invalid highlight category returns 400', async () => {
+    const res = await request('/life?birthdate=1990-05-15&highlights=2020-03-15:purple');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /life with invalid highlight date returns 400', async () => {
+    const res = await request('/life?birthdate=1990-05-15&highlights=2020-3-15');
     assert.strictEqual(res.status, 400);
   });
 });
