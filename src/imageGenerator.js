@@ -1,6 +1,7 @@
 const { createCanvas } = require('@napi-rs/canvas');
 const { resolveTheme, ensureContrast, mix, THEMES } = require('./themes');
 const { CATEGORY_COLORS } = require('./highlights');
+const { MS_PER_WEEK } = require('./achievements');
 
 function getYearStats(timezone = 'UTC') {
   // Validate timezone
@@ -307,7 +308,7 @@ function getLifeStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null, highlights = null) {
+async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null, highlights = null, achievements = null) {
   const stats = getLifeStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -342,8 +343,25 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
   ctx.font = `${Math.round(22 * scale)}px Inter`;
   ctx.fillText(`${stats.currentAge} years old • ${stats.maxAge} year lifespan`, width / 2, contentTop + 95 * scaleY);
 
+  // Top-3 achievement summary strip
+  const summaryHeight = achievements && achievements.length ? 78 * scale : 0;
+
+  if (achievements && achievements.length) {
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(13 * scale)}px Inter`;
+    ctx.fillStyle = t.textMuted;
+    ctx.fillText('Top achievements', 40 * scaleX, contentTop + 106 * scaleY);
+    ctx.font = `${Math.round(14 * scale)}px Inter`;
+    ctx.fillStyle = t.text;
+    let summaryY = contentTop + 126 * scaleY;
+    for (const a of achievements.slice(-3)) {
+      ctx.fillText(`${a.emoji} ${a.label}`, 40 * scaleX, summaryY);
+      summaryY += 18 * scaleY;
+    }
+  }
+
   // Stats cards
-  const cardY = contentTop + 120 * scaleY;
+  const cardY = contentTop + (120 + summaryHeight) * scaleY;
   const cardHeight = 90 * scale;
   const cardWidth = 200 * scale;
   const cardGap = 25 * scale;
@@ -471,6 +489,26 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
       ctx.fillText(category, hlLegendX + 18 * scale, highlightLegendY);
       hlLegendX += ctx.measureText(category).width + 34 * scale;
     }
+  }
+
+  // Achievement markers: emoji at the achievement week
+  if (achievements && achievements.length) {
+    const [by, bm, bd] = birthdate.split('-').map(Number);
+    const birthDate = new Date(by, bm - 1, bd);
+    ctx.font = `${Math.round(11 * scale)}px Inter`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = t.text;
+    for (const a of achievements) {
+      const weekIndex = Math.floor((a.date - birthDate) / MS_PER_WEEK);
+      if (weekIndex < 0 || weekIndex >= stats.totalWeeks) continue;
+      const year = Math.floor(weekIndex / 52);
+      const week = weekIndex % 52;
+      const dotX = dotsStartX + week * dotSpacingX + dotSpacingX / 2;
+      const dotY = dotsStartY + year * dotSpacingY + dotSpacingY / 2;
+      ctx.fillText(a.emoji, dotX, dotY);
+    }
+    ctx.textBaseline = 'alphabetic';
   }
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);

@@ -6,6 +6,7 @@ const { resolveTheme, isValidHex } = require('./themes');
 const { resolveQuote } = require('./quotes');
 const { parseEvents } = require('./events');
 const { parseHighlights } = require('./highlights');
+const { buildAchievements, parseCustomAchievements } = require('./achievements');
 
 function themeFromQuery(req) {
   const opts = {};
@@ -47,6 +48,12 @@ function highlightsFromQuery(req) {
   return parseHighlights(req.query.highlights);
 }
 
+function achievementsFromQuery(req) {
+  const raw = req.query.achievements;
+  if (!raw || raw === 'false') return null;
+  return buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(raw)).achievements;
+}
+
 // Register fonts (do this once at startup)
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Regular.ttf'), 'Inter');
 GlobalFonts.registerFromPath(path.join(__dirname, '..', 'fonts', 'Inter-Bold.ttf'), 'InterBold');
@@ -65,7 +72,8 @@ app.get('/', (req, res) => {
       '/month': 'Generate month progress image (PNG) - day blocks with weekends highlighted, today outlined',
       '/quarter': 'Generate quarter progress image (PNG) - Q1-Q4 blocks with the current quarter highlighted',
       '/decade': 'Generate decade progress image (PNG) - 10 year blocks with the current year highlighted',
-      '/stats': 'Get year progress statistics as JSON'
+      '/stats': 'Get year progress statistics as JSON',
+      '/achievements': 'Get life milestone achievements as JSON (custom: YYYY-MM-DD:Label)'
     },
     parameters: {
       common: {
@@ -85,6 +93,7 @@ app.get('/', (req, res) => {
         quality: 'Optional JPEG/WebP quality, integer 1-100 (default 80). Ignored for PNG.',
         events: 'Optional on /life: comma-separated event markers, YYYY-MM-DD:Label (labels max 20 chars)',
         highlights: 'Optional on /life: comma-separated highlighted dates, YYYY-MM-DD or YYYY-MM-DD:category (happy/green, sad/red, milestone/gold)',
+        achievements: "Optional on /life and /achievements: 'true' for auto milestones, or comma list YYYY-MM-DD:Label (labels max 20 chars). Top-3 summary strip + emoji markers on /life",
         randomQuote: 'Set quote=true and randomQuote=true for a random quote per request instead of the daily quote',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -193,7 +202,7 @@ app.get('/life', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req), highlightsFromQuery(req));
+    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req), highlightsFromQuery(req), achievementsFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
     res.send(buffer);
   } catch (error) {
@@ -376,6 +385,25 @@ app.get('/stats', (req, res) => {
     res.json(stats);
   } catch (error) {
     res.status(400).json({ error: 'Invalid timezone' });
+  }
+});
+
+app.get('/achievements', (req, res) => {
+  try {
+    const result = buildAchievements(req.query.birthdate, req.query.timezone || 'UTC', parseInt(req.query.maxAge) || 80, parseCustomAchievements(req.query.achievements));
+    const slim = (a) => ({ date: a.date.toISOString().slice(0, 10), emoji: a.emoji, label: a.label });
+    res.json({
+      birthdate: req.query.birthdate,
+      timezone: req.query.timezone || 'UTC',
+      daysLived: result.daysLived,
+      weeksLived: result.weeksLived,
+      yearsCompleted: result.yearsCompleted,
+      top3: result.top3.map(slim),
+      achievements: result.achievements.map(slim)
+    });
+  } catch (error) {
+    if (error.message.startsWith('Invalid')) res.status(400).json({ error: error.message });
+    else res.status(500).json({ error: error.message });
   }
 });
 
