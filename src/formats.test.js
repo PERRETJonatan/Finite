@@ -10,7 +10,7 @@ test('renderFormat returns PNG by default', () => {
 
 test('renderFormat returns JPEG with magic bytes', () => {
   const jpg = renderFormat(createCanvas(10, 10), 'jpg', 80);
-  assert.strictEqual(jpg.slice(0, 2).toString('hex'), 'ffd8ff', 'Should be JPEG');
+  assert.strictEqual(jpg.slice(0, 3).toString('hex'), 'ffd8ff', 'Should be JPEG');
 });
 
 test('renderFormat returns WebP with RIFF/WEBP header', () => {

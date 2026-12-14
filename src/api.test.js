@@ -463,7 +463,7 @@ describe('API Endpoints', () => {
     const res = await request('/image?format=jpg&quality=85');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.headers['content-type'], 'image/jpeg');
-    assert.strictEqual(res.body.slice(0, 2).toString('hex'), 'ffd8ff', 'Should be JPEG');
+    assert.strictEqual(res.body.slice(0, 3).toString('hex'), 'ffd8ff', 'Should be JPEG');
   });
 
   test('GET /image?format=webp returns WebP', async () => {
