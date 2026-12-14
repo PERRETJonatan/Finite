@@ -8,6 +8,7 @@ const { parseEvents } = require('./events');
 const { parseHighlights } = require('./highlights');
 const { buildAchievements, parseCustomAchievements } = require('./achievements');
 const { parseMilestoneAges, DEFAULT_AGES } = require('./milestones');
+const { generateAnimatedGif, parseAnimation } = require('./animatedGif');
 
 function themeFromQuery(req) {
   const opts = {};
@@ -38,7 +39,8 @@ function contentTypeFor(format) {
   if (!format || format === 'png') return 'image/png';
   if (format === 'jpg' || format === 'jpeg') return 'image/jpeg';
   if (format === 'webp') return 'image/webp';
-  throw new Error('Invalid format. Supported: png, jpg, webp (pdf and svg are not supported by @napi-rs/canvas)');
+  if (format === 'gif') return 'image/gif';
+  throw new Error('Invalid format. Supported: png, jpg, webp, gif (pdf and svg are not supported by @napi-rs/canvas)');
 }
 
 function eventsFromQuery(req) {
@@ -110,7 +112,10 @@ app.get('/', (req, res) => {
         quotePosition: 'Quote overlay position: top, bottom (default) or center',
         customQuote: 'Optional override for the quote text (max 200 characters)',
         customAuthor: 'Optional override for the quote author',
-        format: 'Optional output format on all image endpoints: png (default), jpg, webp. Note: pdf/svg require a different canvas library and are not supported.',
+        format: 'Optional output format on all image endpoints: png (default), jpg, webp, gif (animated, /image only). Note: pdf/svg require a different canvas library and are not supported.',
+        animation: "Optional for format=gif on /image: 'progress' (default) — dots fill in over the loop",
+        fps: 'Optional animation speed for format=gif: integer 1-10 (default 1)',
+        duration: 'Optional loop length in seconds for format=gif: integer 1-60 (default 10); fps*duration max 500 frames',
         quality: 'Optional JPEG/WebP quality, integer 1-100 (default 80). Ignored for PNG.',
         events: 'Optional on /life: comma-separated event markers, YYYY-MM-DD:Label (labels max 20 chars)',
         highlights: 'Optional on /life: comma-separated highlighted dates, YYYY-MM-DD or YYYY-MM-DD:category (happy/green, sad/red, milestone/gold)',
@@ -485,7 +490,10 @@ app.get('/image', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+    const fmt = req.query.format || 'png';
+    const buffer = fmt === 'gif'
+      ? await generateAnimatedGif(timezone, width, height, themeFromQuery(req), parseAnimation({ fps: req.query.fps, duration: req.query.duration, animation: req.query.animation }))
+      : await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), fmt, req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
     applyCacheHeaders(res, req);
     res.send(buffer);
