@@ -5,6 +5,7 @@ const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage
 const { resolveTheme, isValidHex } = require('./themes');
 const { resolveQuote } = require('./quotes');
 const { parseEvents } = require('./events');
+const { parseHighlights } = require('./highlights');
 
 function themeFromQuery(req) {
   const opts = {};
@@ -40,6 +41,10 @@ function contentTypeFor(format) {
 
 function eventsFromQuery(req) {
   return parseEvents(req.query.events);
+}
+
+function highlightsFromQuery(req) {
+  return parseHighlights(req.query.highlights);
 }
 
 // Register fonts (do this once at startup)
@@ -79,6 +84,7 @@ app.get('/', (req, res) => {
         format: 'Optional output format on all image endpoints: png (default), jpg, webp. Note: pdf/svg require a different canvas library and are not supported.',
         quality: 'Optional JPEG/WebP quality, integer 1-100 (default 80). Ignored for PNG.',
         events: 'Optional on /life: comma-separated event markers, YYYY-MM-DD:Label (labels max 20 chars)',
+        highlights: 'Optional on /life: comma-separated highlighted dates, YYYY-MM-DD or YYYY-MM-DD:category (happy/green, sad/red, milestone/gold)',
         randomQuote: 'Set quote=true and randomQuote=true for a random quote per request instead of the daily quote',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -187,7 +193,7 @@ app.get('/life', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req));
+    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req), highlightsFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
     res.send(buffer);
   } catch (error) {
