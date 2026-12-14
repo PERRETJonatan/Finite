@@ -35,7 +35,7 @@ before(async () => {
   
   // Import app and start server
   const express = require('express');
-  const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage } = require('./imageGenerator');
+  const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage } = require('./imageGenerator');
   
   const app = express();
   
@@ -125,6 +125,22 @@ before(async () => {
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
       const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom);
+      res.set('Content-Type', 'image/png');
+      res.send(buffer);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.get('/month', async (req, res) => {
+    try {
+      const timezone = req.query.timezone || 'UTC';
+      const width = parseInt(req.query.width) || 800;
+      const height = parseInt(req.query.height) || 500;
+      const paddingTop = parseInt(req.query.paddingTop) || 0;
+      const paddingBottom = parseInt(req.query.paddingBottom) || 0;
+
+      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom);
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -247,5 +263,29 @@ describe('API Endpoints', () => {
     const res = await request('/countdown?date=2020-01-01&title=Past%20Event');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /month returns PNG image', async () => {
+    const res = await request('/month');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+    assert.strictEqual(res.body[0], 0x89, 'Should be PNG');
+  });
+
+  test('GET /month with custom dimensions', async () => {
+    const res = await request('/month?width=1200&height=800');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /month with timezone', async () => {
+    const res = await request('/month?timezone=Europe/Zurich');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /month with invalid timezone returns error', async () => {
+    const res = await request('/month?timezone=Invalid/Zone');
+    assert.strictEqual(res.status, 400);
   });
 });
