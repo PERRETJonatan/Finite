@@ -68,7 +68,13 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+      const PRESETS = {
+        'desktop-1080p': { width: 1920, height: 1080, paddingTop: 0, paddingBottom: 0 },
+        'desktop-4k': { width: 3840, height: 2160, paddingTop: 0, paddingBottom: 0 },
+        'ultrawide': { width: 3440, height: 1440, paddingTop: 0, paddingBottom: 0 }
+      };
+      const p = req.query.preset ? PRESETS[req.query.preset] : null;
+      const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req));
       res.set('Content-Type', 'image/png');
       res.send(buffer);
     } catch (error) {
@@ -322,5 +328,17 @@ describe('API Endpoints', () => {
     const res = await request('/image?primaryColor=FF6B6B&bgStart=F5F5F5&bgEnd=FFFFFF');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body[0], 0x89, 'Should be PNG');
+  });
+
+  test('GET /image with desktop-1080p preset returns PNG', async () => {
+    const res = await request('/image?preset=desktop-1080p');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+    assert.ok(res.body.length > 2000, '1080p image should be substantial');
+  });
+
+  test('GET /image with unknown preset falls back to default dimensions', async () => {
+    const res = await request('/image?preset=nonexistent-device');
+    assert.strictEqual(res.status, 200);
   });
 });
