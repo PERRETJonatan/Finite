@@ -1359,4 +1359,4 @@ function drawQuoteOverlay(ctx, quote, t, width, height, scale) {
   ctx.fillText(`— ${quote.author}`, centerX, y);
 }
 
-module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getMonthStats, getQuarterStats, getDecadeStats, renderFormat, resolveTheme, THEMES };
+module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getYearStats, getMonthStats, getQuarterStats, getDecadeStats, renderFormat, resolveTheme, THEMES };

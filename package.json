@@ -10,10 +10,15 @@
     "test:image": "node --test src/imageGenerator.test.js",
     "test:api": "node --test src/api.test.js"
   },
-  "keywords": ["year-progress", "image-generation", "api"],
+  "keywords": [
+    "year-progress",
+    "image-generation",
+    "api"
+  ],
   "license": "MIT",
   "dependencies": {
     "@napi-rs/canvas": "^1.0.10",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "gif-encoder-2": "^1.0.5"
   }
 }

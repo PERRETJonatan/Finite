@@ -42,6 +42,7 @@ before(async () => {
   const { parseHighlights } = require('./highlights');
   const { buildAchievements, parseCustomAchievements } = require('./achievements');
   const { parseMilestoneAges, DEFAULT_AGES } = require('./milestones');
+  const { generateAnimatedGif, parseAnimation } = require('./animatedGif');
 
   function themeFromQuery(req) {
     const opts = {};
@@ -72,7 +73,8 @@ before(async () => {
     if (!format || format === 'png') return 'image/png';
     if (format === 'jpg' || format === 'jpeg') return 'image/jpeg';
     if (format === 'webp') return 'image/webp';
-    throw new Error('Invalid format. Supported: png, jpg, webp (pdf and svg are not supported by @napi-rs/canvas)');
+    if (format === 'gif') return 'image/gif';
+    throw new Error('Invalid format. Supported: png, jpg, webp, gif (pdf and svg are not supported by @napi-rs/canvas)');
   }
   
   const app = express();
@@ -136,7 +138,10 @@ before(async () => {
         'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 }
       };
       const p = req.query.preset ? PRESETS[req.query.preset] : null;
-      const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      const fmt = req.query.format || 'png';
+      const buffer = fmt === 'gif'
+        ? await generateAnimatedGif(timezone, p ? p.width : width, p ? p.height : height, themeFromQuery(req), parseAnimation({ fps: req.query.fps, duration: req.query.duration, animation: req.query.animation }))
+        : await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req), quoteFromQuery(req), fmt, req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       applyCacheHeaders(res, req);
       res.send(buffer);
@@ -632,6 +637,23 @@ describe('API Endpoints', () => {
 
   test('invalid cacheMaxAge returns 400', async () => {
     const res = await request('/image?cache=true&cacheMaxAge=999999');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image?format=gif returns a looping animated GIF', async () => {
+    const res = await request('/image?format=gif&fps=2&duration=2&preset=desktop-1080p');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/gif');
+    assert.strictEqual(res.body.slice(0, 6).toString(), 'GIF89a');
+  });
+
+  test('GET /image with invalid fps for gif returns 400', async () => {
+    const res = await request('/image?format=gif&fps=11');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with too many gif frames returns 400', async () => {
+    const res = await request('/image?format=gif&fps=10&duration=60');
     assert.strictEqual(res.status, 400);
   });
 });
