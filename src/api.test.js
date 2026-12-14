@@ -40,6 +40,7 @@ before(async () => {
 
   function themeFromQuery(req) {
     const opts = {};
+    if (req.query.theme) opts.theme = req.query.theme;
     if (req.query.colorScheme) opts.colorScheme = req.query.colorScheme;
     for (const key of ['primaryColor', 'secondaryColor', 'bgStart', 'bgEnd']) {
       if (req.query[key]) {
@@ -47,6 +48,7 @@ before(async () => {
         opts[key] = req.query[key];
       }
     }
+    opts.timezone = req.query.timezone || 'UTC';
     return resolveTheme(opts);
   }
   
@@ -348,5 +350,16 @@ describe('API Endpoints', () => {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.headers['content-type'], 'image/png');
     assert.ok(res.body.length > 2000, 'pixel-9 image should be substantial');
+  });
+
+  test('GET /image with light theme returns PNG', async () => {
+    const res = await request('/image?theme=light');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /image with invalid theme returns 400', async () => {
+    const res = await request('/image?theme=banana');
+    assert.strictEqual(res.status, 400);
   });
 });
