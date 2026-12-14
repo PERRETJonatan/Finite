@@ -3,6 +3,7 @@ const { GlobalFonts } = require('@napi-rs/canvas');
 const path = require('path');
 const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats } = require('./imageGenerator');
 const { resolveTheme, isValidHex } = require('./themes');
+const { resolveQuote } = require('./quotes');
 
 function themeFromQuery(req) {
   const opts = {};
@@ -16,6 +17,17 @@ function themeFromQuery(req) {
   }
   opts.timezone = req.query.timezone || 'UTC';
   return resolveTheme(opts);
+}
+
+function quoteFromQuery(req) {
+  if (req.query.quote !== 'true') return null;
+  return resolveQuote({
+    customQuote: req.query.customQuote,
+    customAuthor: req.query.customAuthor,
+    position: req.query.quotePosition || 'bottom',
+    timezone: req.query.timezone || 'UTC',
+    random: req.query.randomQuote === 'true'
+  });
 }
 
 // Register fonts (do this once at startup)
@@ -46,6 +58,11 @@ app.get('/', (req, res) => {
         preset: 'Optional device preset: iphone-standard, iphone-pro, iphone-pro-max, desktop-1080p, desktop-1440p, desktop-4k, ultrawide, ultrawide-5120, macbook, macbook-pro-14, macbook-pro-16, pixel-7, pixel-8, pixel-9, pixel-9-pro, pixel-9-pro-xl, galaxy-s24, galaxy-s24-ultra, galaxy-fold, galaxy-flip, oneplus-12, generic-android',
         colorScheme: 'Optional color theme on all image endpoints: warm, cool, sunset, ocean, forest',
         theme: 'Optional base theme on all image endpoints: dark (default), light, auto (follows local time in timezone)',
+        quote: 'Optional quote overlay on all image endpoints (quote=true)',
+        quotePosition: 'Quote overlay position: top, bottom (default) or center',
+        customQuote: 'Optional override for the quote text (max 200 characters)',
+        customAuthor: 'Optional override for the quote author',
+        randomQuote: 'Set quote=true and randomQuote=true for a random quote per request instead of the daily quote',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
         bgStart: 'Optional 6-digit hex for the background gradient start',
@@ -153,7 +170,7 @@ app.get('/life', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
@@ -232,7 +249,7 @@ app.get('/life-days', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+    const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
@@ -316,7 +333,7 @@ app.get('/countdown', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+    const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
@@ -389,7 +406,7 @@ app.get('/image', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+    const buffer = await generateYearProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
@@ -452,7 +469,7 @@ app.get('/month', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
 
-    const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req));
+    const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
     res.set('Content-Type', 'image/png');
     res.send(buffer);
   } catch (error) {
