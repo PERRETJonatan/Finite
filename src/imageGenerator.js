@@ -306,7 +306,7 @@ function getLifeStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
+async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null, events = null) {
   const stats = getLifeStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -360,7 +360,7 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
   // Weeks dots visualization
   const dotsStartY = cardY + cardHeight + 30 * scale;
   const dotsAreaWidth = width - 60 * scaleX;
-  const dotsAreaHeight = contentBottom - dotsStartY - 10 * scale;
+  const dotsAreaHeight = contentBottom - dotsStartY - 30 * scale;
   const dotsStartX = 30 * scaleX;
   
   // Calculate optimal grid layout - 52 columns (weeks per year) x maxAge rows
@@ -397,6 +397,43 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
       }
       
       ctx.fill();
+    }
+  }
+
+  // Event markers: ring around the event's week + legend row
+  if (events && events.length) {
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const [by, bm, bd] = birthdate.split('-').map(Number);
+    const birthDate = new Date(by, bm - 1, bd);
+
+    ctx.strokeStyle = t.text;
+    ctx.lineWidth = Math.max(1, Math.round(2 * scale));
+    for (const ev of events) {
+      const weekIndex = Math.floor((ev.date - birthDate) / msPerWeek);
+      if (weekIndex < 0 || weekIndex >= stats.totalWeeks) continue;
+      const year = Math.floor(weekIndex / 52);
+      const week = weekIndex % 52;
+      const dotX = dotsStartX + week * dotSpacingX + dotSpacingX / 2;
+      const dotY = dotsStartY + year * dotSpacingY + dotSpacingY / 2;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, dotRadius + 2 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const eventLegendY = contentBottom - 14 * scale;
+    ctx.font = `${Math.round(14 * scale)}px Inter`;
+    ctx.textAlign = 'left';
+    let legendX = dotsStartX;
+    for (const ev of events.slice(0, 5)) {
+      if (legendX > width - 120 * scaleX) break;
+      ctx.strokeStyle = t.text;
+      ctx.lineWidth = Math.max(1, Math.round(2 * scale));
+      ctx.beginPath();
+      ctx.arc(legendX + 6 * scale, eventLegendY - 4 * scale, 4 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = t.textMuted;
+      ctx.fillText(ev.label, legendX + 14 * scale, eventLegendY);
+      legendX += ctx.measureText(ev.label).width + 30 * scale;
     }
   }
 

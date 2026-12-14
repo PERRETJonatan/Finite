@@ -4,6 +4,7 @@ const path = require('path');
 const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getMonthStats, getQuarterStats, getDecadeStats } = require('./imageGenerator');
 const { resolveTheme, isValidHex } = require('./themes');
 const { resolveQuote } = require('./quotes');
+const { parseEvents } = require('./events');
 
 function themeFromQuery(req) {
   const opts = {};
@@ -35,6 +36,10 @@ function contentTypeFor(format) {
   if (format === 'jpg' || format === 'jpeg') return 'image/jpeg';
   if (format === 'webp') return 'image/webp';
   throw new Error('Invalid format. Supported: png, jpg, webp (pdf and svg are not supported by @napi-rs/canvas)');
+}
+
+function eventsFromQuery(req) {
+  return parseEvents(req.query.events);
 }
 
 // Register fonts (do this once at startup)
@@ -73,6 +78,7 @@ app.get('/', (req, res) => {
         customAuthor: 'Optional override for the quote author',
         format: 'Optional output format on all image endpoints: png (default), jpg, webp. Note: pdf/svg require a different canvas library and are not supported.',
         quality: 'Optional JPEG/WebP quality, integer 1-100 (default 80). Ignored for PNG.',
+        events: 'Optional on /life: comma-separated event markers, YYYY-MM-DD:Label (labels max 20 chars)',
         randomQuote: 'Set quote=true and randomQuote=true for a random quote per request instead of the daily quote',
         primaryColor: 'Optional 6-digit hex (e.g. FF6B6B) overriding the primary color',
         secondaryColor: 'Optional 6-digit hex overriding the secondary color',
@@ -181,7 +187,7 @@ app.get('/life', async (req, res) => {
       return res.status(400).json({ error: 'Invalid dimensions. Width: 400-6000, Height: 300-4000' });
     }
     
-    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+    const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, eventsFromQuery(req));
     res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
     res.send(buffer);
   } catch (error) {

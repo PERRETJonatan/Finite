@@ -38,6 +38,7 @@ before(async () => {
   const { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage } = require('./imageGenerator');
   const { resolveTheme, isValidHex } = require('./themes');
   const { resolveQuote } = require('./quotes');
+  const { parseEvents } = require('./events');
 
   function themeFromQuery(req) {
     const opts = {};
@@ -119,7 +120,7 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null, parseEvents(req.query.events));
       res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
@@ -481,6 +482,22 @@ describe('API Endpoints', () => {
 
   test('GET /image with invalid quality returns 400', async () => {
     const res = await request('/image?format=jpg&quality=150');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /life with event markers returns PNG', async () => {
+    const res = await request('/life?birthdate=1990-05-15&events=2012-06-15:Graduation,2015-09-01:First%20Job');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/png');
+  });
+
+  test('GET /life with invalid event date returns 400', async () => {
+    const res = await request('/life?birthdate=1990-05-15&events=2012-6-15:Graduation');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /life with too long event label returns 400', async () => {
+    const res = await request('/life?birthdate=1990-05-15&events=2012-06-15:' + 'x'.repeat(21));
     assert.strictEqual(res.status, 400);
   });
 });
