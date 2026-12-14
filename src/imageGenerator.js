@@ -90,7 +90,7 @@ function getMonthStats(timezone = 'UTC') {
   };
 }
 
-async function generateYearProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateYearProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getYearStats(timezone);
   const t = theme || resolveTheme();
   
@@ -210,7 +210,7 @@ async function generateYearProgressImage(timezone = 'UTC', width = 800, height =
   }
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
 }
 
 function roundRect(ctx, x, y, width, height, radius) {
@@ -306,7 +306,7 @@ function getLifeStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getLifeStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -401,7 +401,7 @@ async function generateLifeWeeksImage(birthdate, timezone = 'UTC', maxAge = 80, 
   }
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
 }
 
 function getLifeDaysStats(birthdate, timezone = 'UTC', maxAge = 80) {
@@ -455,7 +455,7 @@ function getLifeDaysStats(birthdate, timezone = 'UTC', maxAge = 80) {
   };
 }
 
-async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getLifeDaysStats(birthdate, timezone, maxAge);
   const t = theme || resolveTheme();
   
@@ -548,7 +548,7 @@ async function generateLifeDaysImage(birthdate, timezone = 'UTC', maxAge = 80, w
   }
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
 }
 
 function getCountdownStats(targetDate, timezone = 'UTC', title = 'Event') {
@@ -603,7 +603,7 @@ function getCountdownStats(targetDate, timezone = 'UTC', title = 'Event') {
   };
 }
 
-async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Event', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Event', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getCountdownStats(targetDate, timezone, title);
   const t = theme || resolveTheme();
   
@@ -695,10 +695,10 @@ async function generateCountdownImage(targetDate, timezone = 'UTC', title = 'Eve
   }
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
 }
 
-async function generateMonthProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateMonthProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getMonthStats(timezone);
   const t = theme || resolveTheme();
 
@@ -840,7 +840,7 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
   ctx.fillText('Today', gridStartX + 280 * scale, legendY);
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
 }
 
 function getDecadeStats(timezone = 'UTC') {
@@ -884,7 +884,7 @@ function getDecadeStats(timezone = 'UTC') {
   };
 }
 
-async function generateDecadeProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateDecadeProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getDecadeStats(timezone);
   const t = theme || resolveTheme();
 
@@ -990,7 +990,7 @@ async function generateDecadeProgressImage(timezone = 'UTC', width = 800, height
   ctx.fillText('Upcoming years', gridStartX + 260 * scale, legendY);
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
 }
 
 function getQuarterStats(timezone = 'UTC') {
@@ -1035,7 +1035,7 @@ function getQuarterStats(timezone = 'UTC') {
   };
 }
 
-async function generateQuarterProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+async function generateQuarterProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null, format = 'png', quality = null) {
   const stats = getQuarterStats(timezone);
   const t = theme || resolveTheme();
 
@@ -1136,7 +1136,21 @@ async function generateQuarterProgressImage(timezone = 'UTC', width = 800, heigh
   ctx.fillText('Upcoming quarters', blocksStartX + 300 * scale, legendY);
 
   if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
-  return canvas.toBuffer('image/png');
+  return renderFormat(canvas, format, quality);
+}
+
+function parseQuality(quality) {
+  if (quality === null || quality === undefined || quality === '') return 80;
+  const q = Number(quality);
+  if (!Number.isInteger(q) || q < 1 || q > 100) throw new Error('Invalid quality. Must be an integer between 1 and 100');
+  return q;
+}
+
+function renderFormat(canvas, format = 'png', quality = null) {
+  if (format === 'png' || format === undefined || format === '') return canvas.toBuffer('image/png');
+  if (format === 'jpg' || format === 'jpeg') return canvas.toBuffer('image/jpeg', parseQuality(quality));
+  if (format === 'webp') return canvas.toBuffer('image/webp', parseQuality(quality));
+  throw new Error('Invalid format. Supported: png, jpg, webp (pdf and svg are not supported by @napi-rs/canvas)');
 }
 
 function wrapText(ctx, text, maxWidth) {
@@ -1189,4 +1203,4 @@ function drawQuoteOverlay(ctx, quote, t, width, height, scale) {
   ctx.fillText(`— ${quote.author}`, centerX, y);
 }
 
-module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getMonthStats, getQuarterStats, getDecadeStats, resolveTheme, THEMES };
+module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, generateDecadeProgressImage, getMonthStats, getQuarterStats, getDecadeStats, renderFormat, resolveTheme, THEMES };

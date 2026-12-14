@@ -63,6 +63,13 @@ before(async () => {
       random: req.query.randomQuote === 'true'
     });
   }
+
+  function contentTypeFor(format) {
+    if (!format || format === 'png') return 'image/png';
+    if (format === 'jpg' || format === 'jpeg') return 'image/jpeg';
+    if (format === 'webp') return 'image/webp';
+    throw new Error('Invalid format. Supported: png, jpg, webp (pdf and svg are not supported by @napi-rs/canvas)');
+  }
   
   const app = express();
   
@@ -89,8 +96,8 @@ before(async () => {
         'pixel-9': { width: 1080, height: 2424, paddingTop: 130, paddingBottom: 120 }
       };
       const p = req.query.preset ? PRESETS[req.query.preset] : null;
-      const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-      res.set('Content-Type', 'image/png');
+      const buffer = await generateYearProgressImage(timezone, p ? p.width : width, p ? p.height : height, p ? p.paddingTop : paddingTop, p ? p.paddingBottom : paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -112,8 +119,8 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-      res.set('Content-Type', 'image/png');
+      const buffer = await generateLifeWeeksImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -135,8 +142,8 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-      res.set('Content-Type', 'image/png');
+      const buffer = await generateLifeDaysImage(birthdate, timezone, maxAge, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -158,8 +165,8 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
       
-      const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-      res.set('Content-Type', 'image/png');
+      const buffer = await generateCountdownImage(targetDate, timezone, title, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -174,8 +181,8 @@ before(async () => {
       const paddingTop = parseInt(req.query.paddingTop) || 0;
       const paddingBottom = parseInt(req.query.paddingBottom) || 0;
 
-      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-      res.set('Content-Type', 'image/png');
+      const buffer = await generateMonthProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+      res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
       res.send(buffer);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -190,8 +197,8 @@ before(async () => {
         const paddingTop = parseInt(req.query.paddingTop) || 0;
         const paddingBottom = parseInt(req.query.paddingBottom) || 0;
 
-        const buffer = await generateQuarterProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-        res.set('Content-Type', 'image/png');
+        const buffer = await generateQuarterProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+        res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
         res.send(buffer);
       } catch (error) {
         res.status(400).json({ error: error.message });
@@ -206,8 +213,8 @@ before(async () => {
         const paddingTop = parseInt(req.query.paddingTop) || 0;
         const paddingBottom = parseInt(req.query.paddingBottom) || 0;
 
-        const buffer = await generateDecadeProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req));
-        res.set('Content-Type', 'image/png');
+        const buffer = await generateDecadeProgressImage(timezone, width, height, paddingTop, paddingBottom, themeFromQuery(req), quoteFromQuery(req), req.query.format || 'png', req.query.quality !== undefined ? parseInt(req.query.quality, 10) : null);
+        res.set('Content-Type', contentTypeFor(req.query.format || 'png'));
         res.send(buffer);
       } catch (error) {
         res.status(400).json({ error: error.message });
@@ -449,6 +456,31 @@ describe('API Endpoints', () => {
 
   test('GET /decade with invalid timezone returns 400', async () => {
     const res = await request('/decade?timezone=Not/AZone');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image?format=jpg returns JPEG', async () => {
+    const res = await request('/image?format=jpg&quality=85');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/jpeg');
+    assert.strictEqual(res.body.slice(0, 2).toString('hex'), 'ffd8ff', 'Should be JPEG');
+  });
+
+  test('GET /image?format=webp returns WebP', async () => {
+    const res = await request('/image?format=webp');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers['content-type'], 'image/webp');
+    assert.strictEqual(res.body.slice(0, 4).toString(), 'RIFF');
+    assert.strictEqual(res.body.slice(8, 12).toString(), 'WEBP');
+  });
+
+  test('GET /image with unsupported format returns 400', async () => {
+    const res = await request('/image?format=pdf');
+    assert.strictEqual(res.status, 400);
+  });
+
+  test('GET /image with invalid quality returns 400', async () => {
+    const res = await request('/image?format=jpg&quality=150');
     assert.strictEqual(res.status, 400);
   });
 });
