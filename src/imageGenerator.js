@@ -843,6 +843,152 @@ async function generateMonthProgressImage(timezone = 'UTC', width = 800, height 
   return canvas.toBuffer('image/png');
 }
 
+function getQuarterStats(timezone = 'UTC') {
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: timezone });
+  } catch (e) {
+    throw new Error('Invalid timezone');
+  }
+
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const [yearStr, monthStr, dayStr] = formatter.format(now).split('-');
+  const year = parseInt(yearStr);
+  const month = parseInt(monthStr);
+  const day = parseInt(dayStr);
+
+  const isLeapYear = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+  const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  const quarter = Math.ceil(month / 3);
+  const quarterStartMonth = quarter * 3 - 2; // 1-based first month of the quarter
+  let totalDays = 0;
+  for (let m = quarterStartMonth; m <= quarterStartMonth + 2; m++) totalDays += daysInMonth[m - 1];
+
+  let daysPassed = day;
+  for (let m = quarterStartMonth; m < month; m++) daysPassed += daysInMonth[m - 1];
+
+  const daysRemaining = totalDays - daysPassed;
+
+  return {
+    year,
+    quarter,
+    quarterLabel: `Q${quarter}`,
+    timezone,
+    totalDays,
+    daysPassed,
+    daysRemaining,
+    weeksPassed: Math.floor(daysPassed / 7),
+    weeksRemaining: Math.floor(daysRemaining / 7),
+    percentagePassed: ((daysPassed / totalDays) * 100).toFixed(1),
+    percentageRemaining: ((daysRemaining / totalDays) * 100).toFixed(1)
+  };
+}
+
+async function generateQuarterProgressImage(timezone = 'UTC', width = 800, height = 500, paddingTop = 0, paddingBottom = 0, theme = null, quote = null) {
+  const stats = getQuarterStats(timezone);
+  const t = theme || resolveTheme();
+
+  const canvas = createCanvas(width, height);
+  const contentTop = paddingTop;
+  const contentBottom = height - paddingBottom;
+  const contentHeight = contentBottom - contentTop;
+  const scaleX = width / 800;
+  const scaleY = contentHeight / 500;
+  const scale = Math.min(scaleX, scaleY);
+  const ctx = canvas.getContext('2d');
+
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, t.bgStart);
+  gradient.addColorStop(1, t.bgEnd);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = t.text;
+  ctx.font = `bold ${Math.round(48 * scale)}px Inter`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${stats.quarterLabel} ${stats.year} Progress`, width / 2, contentTop + 70 * scaleY);
+
+  const barX = 50 * scaleX;
+  const barY = contentTop + 100 * scaleY;
+  const barWidth = width - 100 * scaleX;
+  const barHeight = 50 * scale;
+  const borderRadius = 25 * scale;
+
+  ctx.fillStyle = t.barBg;
+  roundRect(ctx, barX, barY, barWidth, barHeight, borderRadius);
+  ctx.fill();
+
+  const progressWidth = (stats.daysPassed / stats.totalDays) * barWidth;
+  const progressGradient = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
+  progressGradient.addColorStop(0, t.primary);
+  progressGradient.addColorStop(1, t.secondary);
+  ctx.fillStyle = progressGradient;
+  roundRect(ctx, barX, barY, progressWidth, barHeight, borderRadius);
+  ctx.fill();
+
+  ctx.fillStyle = t.textOnBar;
+  ctx.font = `bold ${Math.round(24 * scale)}px Inter`;
+  ctx.fillText(`${stats.percentagePassed}%`, width / 2, barY + barHeight * 0.7);
+
+  const cardY = barY + barHeight + 20 * scale;
+  const cardHeight = 120 * scale;
+  const cardWidth = 220 * scale;
+  const cardGap = 30 * scale;
+  const startX = (width - (3 * cardWidth + 2 * cardGap)) / 2;
+
+  drawCard(ctx, startX, cardY, cardWidth, cardHeight, t.primary, 'Days Passed', stats.daysPassed.toString(), scale, t);
+  drawCard(ctx, startX + cardWidth + cardGap, cardY, cardWidth, cardHeight, t.accent, 'Days Remaining', stats.daysRemaining.toString(), scale, t);
+  drawCard(ctx, startX + 2 * (cardWidth + cardGap), cardY, cardWidth, cardHeight, t.tertiary, 'Weeks Remaining', stats.weeksRemaining.toString(), scale, t);
+
+  // Quarter blocks Q1-Q4, past quarters filled, current quarter highlighted
+  const blocksY = cardY + cardHeight + 40 * scale;
+  const blocksStartX = 40 * scaleX;
+  const blocksAreaWidth = width - 80 * scaleX;
+  const blockGap = 20 * scale;
+  const blockW = (blocksAreaWidth - 3 * blockGap) / 4;
+  const blockH = contentBottom - blocksY - 60 * scale;
+  const blockRadius = Math.min(blockW, blockH) * 0.15;
+
+  for (let q = 1; q <= 4; q++) {
+    const blockX = blocksStartX + (q - 1) * (blockW + blockGap);
+    const blockColor = q < stats.quarter ? t.secondary : q === stats.quarter ? t.accent : t.upcoming;
+
+    ctx.fillStyle = blockColor;
+    roundRect(ctx, blockX, blocksY, blockW, blockH, blockRadius);
+    ctx.fill();
+
+    ctx.fillStyle = ensureContrast(t.text, blockColor, 3.0);
+    ctx.font = `bold ${Math.round(28 * scale)}px Inter`;
+    ctx.fillText(`Q${q}`, blockX + blockW / 2, blocksY + blockH / 2);
+  }
+
+  // Legend
+  const legendY = contentBottom - 20 * scale;
+  ctx.font = `${Math.round(16 * scale)}px Inter`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = t.secondary;
+  roundRect(ctx, blocksStartX, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = t.textMuted;
+  ctx.fillText('Past quarters', blocksStartX + 20 * scale, legendY);
+
+  ctx.fillStyle = t.accent;
+  roundRect(ctx, blocksStartX + 130 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = t.textMuted;
+  ctx.fillText('Current quarter', blocksStartX + 150 * scale, legendY);
+
+  ctx.fillStyle = t.upcoming;
+  roundRect(ctx, blocksStartX + 280 * scale, legendY - 14 * scale, 14 * scale, 14 * scale, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = t.textMuted;
+  ctx.fillText('Upcoming quarters', blocksStartX + 300 * scale, legendY);
+
+  if (quote) drawQuoteOverlay(ctx, quote, t, width, height, scale);
+  return canvas.toBuffer('image/png');
+}
+
 function wrapText(ctx, text, maxWidth) {
   const words = text.split(/\s+/);
   const lines = [];
@@ -893,4 +1039,4 @@ function drawQuoteOverlay(ctx, quote, t, width, height, scale) {
   ctx.fillText(`— ${quote.author}`, centerX, y);
 }
 
-module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, getMonthStats, resolveTheme, THEMES };
+module.exports = { generateYearProgressImage, generateLifeWeeksImage, generateLifeDaysImage, generateCountdownImage, generateMonthProgressImage, generateQuarterProgressImage, getMonthStats, getQuarterStats, resolveTheme, THEMES };
